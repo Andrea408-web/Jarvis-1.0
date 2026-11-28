@@ -688,6 +688,9 @@ class Handler(BaseHTTPRequestHandler):
                 if path.endswith('/send'):return self._json(app.confirmed_send.execute(body,actor))
                 if set(body)!={'id'} or not isinstance(body['id'],str):raise ValueError('Ungültige Versandbestätigung.')
                 return self._json(app.confirmed_send.cancel(body['id'],actor))
+            if method=='POST' and path=='/api/media/radio':
+                from .media import radio_search
+                return self._json(radio_search(body))
             if method=='POST' and path=='/api/media/search':
                 from .media import search
                 return self._json(search(body))

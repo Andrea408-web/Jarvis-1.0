@@ -128,3 +128,11 @@ class WorkbenchTests(unittest.TestCase):
   self.assertEqual(second['state'],'ready',second)
   prompt=self.model.call_args.args[1][0]['content']
   self.assertNotIn('Aktuelle Bauteile',prompt)
+
+
+class NaturalBuildIntentTests(unittest.TestCase):
+ def test_normal_build_requests_do_not_require_special_3d_phrase(self):
+  for text in ['Bau mir eine LED-Tischlampe','Mach mir mal eine Tischlampe mit LEDs','Lass uns eine Lampe bauen','Können wir eine LED-Lampe bauen?','Kannst du mir bitte eine LED-Tischlampe bauen?']:
+   self.assertTrue(requested(text),text)
+  for text in ['Was ist eine LED?','Ich möchte eine Lampe kaufen','Mach Musik an','Baue eine Website über Lampen']:
+   self.assertFalse(requested(text),text)

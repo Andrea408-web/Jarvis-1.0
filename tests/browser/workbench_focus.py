@@ -13,7 +13,7 @@ from backend.server import Application,JarvisServer
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parents[2]
-TEXT='Mach mir eine 3D-Anleitung für eine gedrehte Tischleuchte mit einem LED-Ring'
+TEXT='Bau mir eine LED-Tischlampe'
 PARTS=[
  {'id':'body','name':'Gedrehte Hülse','shape':'lathe','size':[90,150,90],'position':[0,75,0],'rotation':[0,0,0],'material':'metal','profile':[[.18,-.5],[.46,-.4],[.4,.1],[.22,.5]]},
  {'id':'light','name':'LED-Ring','shape':'torus','size':[105,105,8],'position':[0,155,0],'rotation':[90,0,0],'material':'light'}]
@@ -73,7 +73,7 @@ with tempfile.TemporaryDirectory() as folder:
    assert page.locator('#focus-talk').is_visible()
    assert page.locator('#focus-form').is_hidden()
    assert page.locator('#build-dialog').count()==0 or page.locator('#build-dialog').is_hidden()
-   page.locator('#workbench-wire').uncheck();page.locator('#focus-mode').evaluate('e=>e.scrollTop=0')
+   page.locator('#focus-mode').evaluate('e=>e.scrollTop=0')
    page.screenshot(path=str(ROOT/'artifacts/jarvis-workbench-focus.png'))
    page.wait_for_function('()=>recStarts>=2',timeout=7000)
    question='Erkläre mir den LED-Ring und die Wärmeabfuhr'

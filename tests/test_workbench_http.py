@@ -29,7 +29,7 @@ class WorkbenchHTTPTests(unittest.TestCase):
     except urllib.error.HTTPError as e:
      with e:return e.code,json.load(e)
    try:
-    code,data=post('/api/chat',{'text':'Mach mir eine 3D-Anleitung für eine Tischlampe'})
+    code,data=post('/api/chat',{'text':'Mach mir eine LED-Tischlampe'})
     self.assertEqual(code,200,data);self.assertEqual(data['view'],'workbench');key=data['workbench']['id']
     deadline=time.monotonic()+5
     while time.monotonic()<deadline:

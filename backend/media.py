@@ -62,3 +62,29 @@ def search(body,reader=None):
         except (ValueError,OSError,TimeoutError,HTTPException):pass
     message='Wähle einen Treffer, um ihn direkt in Jarvis abzuspielen.'if items else'Keine Videotreffer verfügbar. Der Suchdienst kann blockieren. Füge einen direkten YouTube-Link ein oder öffne die YouTube-Suche.'
     return {'items':items,'available':fetched,'message':message,'search_url':direct,'source':source}
+
+
+def radio_search(body,reader=None):
+    """Public station directory; returns HTTPS streams, never plays on the server."""
+    from .web_assistant import public_url
+    if not isinstance(body,dict) or set(body)!={'query'} or not isinstance(body['query'],str):raise ValueError('Bitte einen Sendernamen angeben.')
+    query=' '.join(body['query'].split())
+    if not 2<=len(query)<=80:raise ValueError('Bitte einen Sendernamen mit 2 bis 80 Zeichen angeben.')
+    url='https://de1.api.radio-browser.info/json/stations/search?name='+quote_plus(query)+'&hidebroken=true&limit=20'
+    read=reader or (lambda link:fetch_public(link,max_bytes=500000))
+    try:
+        raw,_=read(url);rows=json.loads(raw)
+        if not isinstance(rows,list):raise ValueError()
+    except (ValueError,OSError,TimeoutError,HTTPException,RecursionError):
+        return {'items':[],'source':'Radio Browser','message':'Das öffentliche Senderverzeichnis ist gerade nicht erreichbar. Die vorbereiteten Sender bleiben verfügbar.'}
+    items=[];seen=set()
+    for row in rows[:40]:
+        if not isinstance(row,dict):continue
+        stream=row.get('url_resolved') or row.get('url');name=row.get('name')
+        if not isinstance(name,str) or not name.strip() or not isinstance(stream,str) or not public_url(stream):continue
+        key=re.sub(r'[^\w]','',name.casefold())
+        if key in seen:continue
+        seen.add(key);home=row.get('homepage')
+        items.append({'name':name.strip()[:100],'url':stream,'site':home if isinstance(home,str) and public_url(home) else 'https://www.radio-browser.info/','directory':True})
+        if len(items)>=8:break
+    return {'items':items,'source':'Radio Browser','message':'Öffentliche Verzeichnistreffer; die tatsächliche Stream-Verfügbarkeit wird beim Abspielen geprüft.' if items else 'Keine passenden HTTPS-Sender gefunden. Versuche einen anderen Namen.'}

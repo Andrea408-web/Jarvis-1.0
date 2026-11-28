@@ -39,7 +39,7 @@ export function mountWorkbench(host){
  const wire=get('#workbench-wire'),gridToggle=get('.workbench-grid');
  function render(){if(disposed||!renderer||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(!disposed&&renderer)renderer.render(scene,camera);});}
  function select(mesh){
-  selected=mesh;for(const item of meshes){const on=item===mesh;item.userData.edges.visible=on;item.material.color.setHex(on?0xc9cbd0:0xa4a7ad);}
+  selected=mesh;for(const item of meshes){const on=item===mesh;item.userData.edges.visible=on||wire.checked;item.material.color.setHex(on?0xc9cbd0:0xa4a7ad);}
   for(const [i,button]of [...partList.children].entries())button.setAttribute('aria-pressed',String(meshes[i]===mesh));
   if(mesh){const p=mesh.userData.part;text(get('.workbench-part-info'),p.name+' · '+p.size.map(n=>Math.round(n*10)/10).join(' × ')+' mm · '+({wood:'Holz',metal:'Metall',plastic:'Kunststoff',diffuser:'Diffusor',light:'Lichtmodul'}[p.material]||p.material||'Material offen'));}render();
  }
@@ -68,7 +68,7 @@ export function mountWorkbench(host){
   if(!init()){geometries.forEach(g=>g.dispose());partList.replaceChildren();for(const p of parts)paragraph(partList,p.name+' · '+p.size.join(' × ')+' mm');return;}
   clearGeometry();modelKey=key;lastModelTitle=snapshot.title||'Bauentwurf';
   for(const [i,p]of parts.entries()){
-   const material=new THREE.MeshStandardMaterial({color:0xa4a7ad,metalness:.13,roughness:.4,wireframe:wire.checked,side:p.shape==='shade'?THREE.DoubleSide:THREE.FrontSide});
+   const material=new THREE.MeshStandardMaterial({color:0xa4a7ad,metalness:.13,roughness:.4,wireframe:false,side:p.shape==='shade'?THREE.DoubleSide:THREE.FrontSide});
    if(p.material==='light'){material.emissive.setHex(0xffeab7);material.emissiveIntensity=.4;}
    const mesh=new THREE.Mesh(geometries[i],material);mesh.position.set(...p.position);mesh.rotation.set(...(p.rotation||[0,0,0]).map(n=>THREE.MathUtils.degToRad(n)));mesh.userData.part=p;
    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry,25),new THREE.LineBasicMaterial({color:0xf5c263,transparent:true,opacity:.8}));edges.visible=false;mesh.add(edges);mesh.userData.edges=edges;group.add(mesh);meshes.push(mesh);
@@ -91,7 +91,7 @@ export function mountWorkbench(host){
   if(data.limits?.length){heading(guide,'Grenzen & Prüfpunkte','h4');list(guide,data.limits);}
   paragraph(guide,'Digitaler Bauentwurf · nicht praktisch geprüft. Maße, Materialeignung und Sicherheit vor dem Bauen selbst prüfen.','workbench-caution');
  }
- wire.onchange=()=>{for(const mesh of meshes)mesh.material.wireframe=wire.checked;render();};gridToggle.onchange=()=>{if(grid)grid.visible=gridToggle.checked;render();};get('.workbench-home').onclick=fit;
+ wire.onchange=()=>{for(const mesh of meshes)mesh.userData.edges.visible=wire.checked||mesh===selected;render();};gridToggle.onchange=()=>{if(grid)grid.visible=gridToggle.checked;render();};get('.workbench-home').onclick=fit;
  return {
   update(snapshot){if(disposed)return;host.hidden=false;text(get('.workbench-title'),snapshot.title||'Dein Bauentwurf');text(get('.workbench-status'),snapshot.message||snapshot.stage||'');text(get('.workbench-state'),snapshot.state==='running'?'Jarvis arbeitet · '+(snapshot.stage||'Entwurf'):snapshot.state==='ready'?'Entwurf · nicht praktisch geprüft':snapshot.state==='needs_details'?'Rückfrage zum Entwurf':snapshot.state==='error'?'Entwurf konnte nicht erstellt werden':'Auftrag beendet');
    try{if(snapshot.parts?.length)showModel(snapshot);}catch(e){text(get('.workbench-status'),e.message+' Es wurde kein Ersatzmodell eingesetzt.');}

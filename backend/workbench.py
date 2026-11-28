@@ -14,6 +14,7 @@ def requested(text, has_current=False):
     if not isinstance(text, str):return False
     from .request_language import normalize, negated_request
     value=normalize(text)
+    value=re.sub(r'^(?:javascript|javis|travis)[,: ]+(?=(?:bau|mach|entwirf|erstelle|bitte|kannst))','',value,flags=re.I)
     if negated_request(value):return False
     # App automation, films and software are handled by their existing tools.
     if re.search(r'\b(?:roblox|website|webseite|homepage|video|film)\b',value,re.I):return False
@@ -24,7 +25,11 @@ def requested(text, has_current=False):
     action=bool(re.match(r'^(?:mach\w*|erstell\w*|entwirf|entwerf\w*|bau\w*|modellier\w*|zeichn\w*|zeig\w*|plane|ich (?:will|möchte|brauche))\b',value,re.I))
     explicit=bool(re.search(r'3\s*[- ]?d\b|bauanleitung|bauplan|bauentwurf|prototyp|konstruktions(?:plan|entwurf)',value,re.I))
     physical=bool(re.match(r'^(?:entwirf|entwerf\w*|bau\w*|modellier\w*)\b',value,re.I))
-    if action and (explicit or physical):return True
+    collaborative=bool(re.match(r'^(?:lass uns|können wir|wollen wir)\b',value,re.I) and re.search(r'\b(?:bauen|basteln|entwerfen|konstruieren)\b',value,re.I))
+    objects=bool(re.search(r'\b(?:led[- ]?)?(?:tischlampe|lampe|leuchte|regal|halter(?:ung)?|gehäuse|brille|roboterarm|werkzeugablage|schreibtisch|stuhl|box|spielzeug)\b',value,re.I))
+    making=bool(re.match(r'^(?:mach\w*|erstell\w*|zeichn\w*|plane)\b',value,re.I))
+    wish_build=bool(action and objects and re.search(r'\b(?:bauen|basteln|entwerfen|konstruieren)\b',value,re.I))
+    if action and (explicit or physical or making and objects) or collaborative or wish_build:return True
     # Interpret changes only when this owner has an actual model. General
     # discussion remains a conversation rather than starting an unsolicited job.
     return bool(has_current and re.match(r'^(?:mach\w*|änder\w*|veränder\w*|überarbeit\w*|gestalt\w*|verwende|benutze|ergänz\w*|entfern\w*|füge|(?:bitte )?(?:kleiner|größer|runder|breiter|höher|tiefer)|mit\s+(?:leds?|beleuchtung|holz|metall|kunststoff))\b',value,re.I))

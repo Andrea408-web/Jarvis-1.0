@@ -30,3 +30,27 @@ class MediaTests(unittest.TestCase):
   from backend.media import youtube_results
   self.assertEqual(youtube_results('<script>var ytInitialData = alert(1);</script>'),[])
   self.assertEqual(youtube_results('<script>var ytInitialData = {"videoRenderer":{"videoId":"bad","title":{"simpleText":"Fake"}}};</script>'),[])
+
+
+class RadioDirectoryTests(unittest.TestCase):
+ def test_named_stations_only_return_public_https_and_deduplicate(self):
+  import json
+  from backend.media import radio_search
+  seen=[]
+  def reader(url):
+   seen.append(url)
+   return json.dumps([
+    {'name':'Radio Gong 96.3','url_resolved':'https://radio.example.org/gong','homepage':'https://www.example.org/'},
+    {'name':'Radio Gong 96.3','url_resolved':'https://radio.example.org/duplicate'},
+    {'name':'Private','url':'https://127.0.0.1/secret'},
+    {'name':'HTTP only','url':'http://example.org/audio'},
+    {'name':'Malformed','url':123,'homepage':42}]),url
+  result=radio_search({'query':'Gong 96.3'},reader)
+  self.assertEqual(len(result['items']),1)
+  self.assertEqual(result['items'][0]['name'],'Radio Gong 96.3')
+  self.assertIn('name=Gong+96.3',seen[0])
+ def test_directory_outage_is_not_a_fake_playback_success(self):
+  from backend.media import radio_search
+  result=radio_search({'query':'Gong 96.3'},lambda url:('bad json',url))
+  self.assertEqual(result['items'],[])
+  self.assertIn('nicht erreichbar',result['message'])

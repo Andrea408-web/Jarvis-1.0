@@ -94,3 +94,24 @@ body.mac-console .workspace-footer{flex-wrap:wrap;row-gap:8px}
 body.mac-console #chat-build{display:inline-block;margin-left:8px;font:8px var(--mono);letter-spacing:.04em;color:var(--gold)}
 :is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) #offline-ready button{background:#2b2315;border-color:#d9b26455;color:#eddaaf}
 body.mac-console:not(.astra-mode) .voice-clap-note{color:#b6a98f}
+
+/* Amber home console: a little more room for the core, a quieter chat. */
+body.mac-console:not(.astra-mode){--gold:#ffc35b;--accent:#ffc35b;--lime:#ffc56b;--line:#db9b3829;--line-bright:#eab15450;background:radial-gradient(ellipse at 49% 44%,#d986160b,transparent 65%),#0c0b09}
+body.mac-console:not(.astra-mode) .topbar{background:linear-gradient(110deg,#22180e88,transparent 55%),#11100d;border-bottom-color:#e9a63f38}
+body.mac-console:not(.astra-mode) .brand-mark{box-shadow:0 0 22px #ffb7440d}
+body.mac-console:not(.astra-mode) .page-heading{padding-bottom:18px;border-bottom:1px solid #e5a84620;margin-bottom:22px;position:relative}
+body.mac-console:not(.astra-mode) .page-heading:after{content:'';position:absolute;bottom:-1px;left:0;width:64px;height:2px;background:linear-gradient(90deg,#ffbb4d,transparent)}
+body.mac-console:not(.astra-mode) .page-heading h1{font-weight:400;letter-spacing:-.035em;color:#fff0d4}
+body.mac-console:not(.astra-mode) .eyebrow{color:#d9aa68;letter-spacing:.18em}
+body.mac-console:not(.astra-mode) .core-column{background:radial-gradient(ellipse,#e8971e0b,transparent 65%)}
+body.mac-console:not(.astra-mode) .core-svg{filter:sepia(.85) saturate(2.3) hue-rotate(-28deg)}
+body.mac-console:not(.astra-mode) :is(details.telemetry-column .panel,.conversation-panel){background:linear-gradient(145deg,#f4b13f06,transparent 48%),#13110de8;border-color:#c992414a;box-shadow:0 14px 35px #0002,inset 0 1px #ffe3ac0b}
+body.mac-console:not(.astra-mode) :is(.panel-heading,.core-top){color:#d7b783}
+body.mac-console:not(.astra-mode) .metric-label strong{color:#ffc35b}
+body.mac-console:not(.astra-mode) .chat-compose{background:#15110c;border-top-color:#e7ab4130}
+body.mac-console:not(.astra-mode) #chat-form{border-color:#e6a74759}
+body.mac-console:not(.astra-mode) .chat-empty h2{font-size:21px;letter-spacing:-.025em}
+body.mac-console:not(.astra-mode) .chat-empty p{font-size:12px;color:#b7a58a}
+body.mac-console:not(.astra-mode) .messages{padding:16px}
+@media(min-width:1001px){body.mac-console:not(.astra-mode) .dashboard{grid-template-columns:230px minmax(300px,1fr) 320px}body.mac-console:not(.astra-mode) .conversation-panel{height:clamp(500px,calc(100dvh - 255px),720px)}}
+@media(min-width:1001px) and (max-width:1150px){body.mac-console:not(.astra-mode) .dashboard{grid-template-columns:200px minmax(270px,1fr) 285px;gap:18px}}

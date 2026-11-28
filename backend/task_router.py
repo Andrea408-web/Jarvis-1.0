@@ -2,10 +2,15 @@
 import re
 
 def task_request(text):
-    clean=text.strip()
+    from .request_language import normalize, negated_request
+    clean=normalize(text)
+    if negated_request(clean):return None
     from .website import requested
     if requested(clean):return {'role':'builder','task':clean[:3000]}
     if re.match(r'^(?:(?:kannst|könntest) du )?(?:bitte )?(?:erstelle|mach|mache|produziere)\b',clean,re.I) and re.search(r'\b(?:werbeclip|werbung|video)\b',clean,re.I):return {'role':'studio','task':clean[:3000]}
+    if re.match(r'^(?:erstell\w*|schreib\w*|verfass\w*|formulier\w*)\b',clean,re.I) and re.search(r'\b(?:text|geschichte|gedicht|beschreibung|lernplan|checkliste|konzept|plan)\b',clean,re.I):
+        role='planner' if re.search(r'lernplan|checkliste|konzept|\bplan\b',clean,re.I) else 'writer'
+        return {'role':role,'task':clean[:3000]}
     names=r'atlas|nova|sentinel|planer|autor|prüfer|studio|bauer|agent(?:en)?'
     if not re.search(r'\b(?:'+names+r')\b',clean,re.I):return None
     if not re.search(r'beauftrag|auftrag|\blass\b|\bsoll\b|erstell|mach|bau|schreib|produzier',clean,re.I):return None

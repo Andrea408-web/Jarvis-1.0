@@ -163,6 +163,8 @@ class Application:
         if not isinstance(text, str) or not text.strip() or len(text) > 12000:
             raise ValueError('Bitte eine Nachricht mit 1 bis 12.000 Zeichen eingeben.')
         text=re.sub(r'^(?:aeris|abriss|astra|asta|astda|astrid|asuka|jarvis)[,: ]+(?=(?:ich|mein|wie|wer|was|wo|wann|warum|wieso|kannst|könntest|würdest|öffne|starte|mach|erstelle|baue|modelliere|bitte|hallo|hi|danke|erklär|sag|zeig|nenne|schreibe|schreib|notiere|speichere|tippe|bewege|wieviel|rechne|berechne|eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|[0-9]+|chat|vergiss|lösche|alles|abbrechen|stopp?)\b)','',text.strip(),flags=re.I)
+        from .request_language import normalize
+        text=normalize(text)
         if re.search(r'(?:wechsel|wechsle|werde|aktiviere|öffne).{0,30}(?:aeris|abriss)',text,re.I):
             self.dialogue.clear();return {'reply':'Aeris ist bereit, Sir.','proposals':[],'pending':None,'view':'aeris'}
         if re.fullmatch(r'(?:chat löschen|lösche (?:den )?chat|alles vergessen|vergiss (?:bitte )?alles|alles da vergessen)[.! ]*',text,re.I):

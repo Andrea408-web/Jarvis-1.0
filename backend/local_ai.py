@@ -17,10 +17,14 @@ def _broken_confirmation(reply):
     return bool(re.search(r'bestätig',reply,re.I) and re.search(r'zuverlässig',reply,re.I) and re.search(r'eins\s*(?:plus|\+)\s*eins|zwei\s*(?:plus|\+)\s*zwei|\b[12]\s*(?:\+|plus)\s*[12]\b',reply,re.I))
 
 
+def _empty_promise(reply):
+    return bool(re.fullmatch(r'(?:sir[,! ]+|master[,! ]+|boss[,! ]+)?(?:natürlich[,! ]+)?(?:anfrage erfüllt|ich werde (?:deine|ihre) anfragen erfüllen)[.! ]*',reply.strip(),re.I) or re.search(r'ich hoffe.{0,30}(?:in der lage|fähig).{0,50}(?:antwort|anfrage)',reply,re.I))
+
+
 def _clean_chat_history(history):
     clean=[];turn=[]
     def keep(entries):
-        return not any(e['role']=='assistant' and _broken_confirmation(e['text']) or e['role']=='user' and _bare_confirmation(e['text']) for e in entries)
+        return not any(e['role']=='assistant' and (_broken_confirmation(e['text']) or _empty_promise(e['text'])) or e['role']=='user' and _bare_confirmation(e['text']) for e in entries)
     for entry in history:
         if entry['role']=='user' and turn:
             if keep(turn):clean.extend(turn)
@@ -33,7 +37,7 @@ def _clean_chat_history(history):
 def _repair_chat_reply(reply,text,history,store):
     repeats=sum(e['role']=='assistant' and e['text'].strip().casefold()==reply.strip().casefold() for e in history)
     repeated_confirmation=repeats>=2 and re.search(r'bestätig|anfrage erfüllt',reply,re.I) and not re.search(r'wiederhol|zitiere|nochmal genau',text,re.I)
-    if not _broken_confirmation(reply) and not repeated_confirmation:return reply
+    if not _broken_confirmation(reply) and not repeated_confirmation and not _empty_promise(reply):return reply
     address=store.settings().get('user_address') or 'Master'
     if re.search(r'was (?:kann|könnte|soll) ich (?:jetzt )?(?:machen|tun)',text,re.I):
         return address+', du könntest etwas Kreatives ausprobieren, kurz rausgehen oder einen Filmabend planen. Möchtest du etwas Entspanntes oder etwas Aktives machen?'

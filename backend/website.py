@@ -9,6 +9,10 @@ INSTRUCTION=('Erstelle einen konkreten Website-Entwurf für den Auftrag als JSON
  'Drei passende Abschnitte, konkrete deutsche Texte. Kein HTML, JavaScript oder Markdown. Keine erfundenen Kontaktdaten, Zertifikate oder Kundenbewertungen.')
 
 def requested(text):
+    from .request_language import normalize, negated_request
+    text=normalize(text)
+    if negated_request(text):return False
+    if re.match(r'^(?:(?:kannst|könntest|würdest)\s+du\s+)?(?:(?:mir|bitte|mal)\s+)*(?:erklär\w*|beschreib\w*)\b',text,re.I):return False
     if re.search(r'^(?:kannst|könntest|würdest)\s+du\b.*\b(?:website|webseite|homepage|landingpage)\b.*\b(?:erstellen|bauen|gestalten|entwickeln)\b',text,re.I):return True
     if re.search(r'^(?:eine?\s+)?(?:website|webseite|homepage|landingpage)\b.*\b(?:erstellen|bauen|gestalten|entwickeln)\b',text,re.I):return True
     return bool(re.search(r'^(?:(?:kannst|könntest|würdest)\s+du\s+)?(?:bitte\s+)?(?:erstell\w*|bau\w*|mach\w*|gestalt\w*|entwickl\w*)\b.*\b(?:website|webseite|homepage|landingpage)\b',text,re.I))

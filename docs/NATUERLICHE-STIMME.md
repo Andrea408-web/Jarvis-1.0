@@ -40,3 +40,5 @@ Die Stimme ist eine natürliche veröffentlichte deutsche Sprecherstimme, keine 
 Auf Wunsch des Nutzers bleibt Thorsten immer die Stimme für Jarvis und Astra. Alte gespeicherte „bundled“-Einstellungen werden als Thorsten gelesen; alte Clients können keine Roboterstimme zurückschalten. Die Tempo-Profile verändern nur Thorsten. Es gibt keinen System- oder Formantstimmen-Fallback.
 
 Unter „Stimme“: „Thorsten testen“ für die Hörprobe. Falls nötig am Mac „Thorsten einrichten / reparieren“ anklicken. Vorhandene, geprüfte Dateien werden wiederverwendet; bei fehlendem Paket beträgt der Download ungefähr 100–104 MB. Die Text-KI muss nicht erneut geladen werden. Der Download startet nur durch diesen Klick oder den ausdrücklich geöffneten Stimmen-Nachrüsthelfer.
+
+Gesprächsstil: Die lokale KI wird zu mehr situationsbezogenem trockenem Humor angeleitet. Selten darf sie ein kurzes „Hehe.“ ausgeben, das Thorsten als Text mitspricht. Es ist keine neue Lachaufnahme und kein neues Stimmmodell. Gespeicherte Wünsche nach keinen Witzen sowie ernste Situationen haben Vorrang; die Umsetzung hängt weiterhin vom lokalen Textmodell ab.

@@ -5,7 +5,7 @@ import urllib.error
 import urllib.request
 
 from .providers import ProviderError, _NoRedirect
-from .persona import instruction as persona_instruction,correct_identity
+from .persona import instruction as persona_instruction,correct_identity,name as persona_name
 
 
 def _bare_confirmation(text):
@@ -18,7 +18,7 @@ def _broken_confirmation(reply):
 
 
 def _empty_promise(reply):
-    return bool(re.fullmatch(r'(?:sir[,! ]+|master[,! ]+|boss[,! ]+)?(?:natürlich[,! ]+)?(?:anfrage erfüllt|ich werde (?:deine|ihre) anfragen erfüllen)[.! ]*',reply.strip(),re.I) or re.search(r'ich hoffe.{0,30}(?:in der lage|fähig).{0,50}(?:antwort|anfrage)',reply,re.I))
+    return bool(re.fullmatch(r'(?:sir[,! ]+|master[,! ]+|boss[,! ]+)?(?:natürlich[,! ]+)?(?:anfrage erfüllt|ich werde (?:deine|ihre) anfragen erfüllen)[.! ]*',reply.strip(),re.I) or re.search(r'ich hoffe.{0,30}(?:in der lage|fähig).{0,50}(?:antwort|anfrage|nachricht)',reply,re.I))
 
 
 def _clean_chat_history(history):
@@ -137,6 +137,29 @@ class LocalClient:
         if (result.get('done') is not True or not isinstance(reply, str) or not reply.strip()
                 or len(reply) > 24000 or message.get('tool_calls')):
             raise ProviderError('Das lokale Modell hat keine abgeschlossene Textantwort geliefert.', 502)
+        if conversation=='default' and (_empty_promise(reply) or _broken_confirmation(reply)):
+            # One local recovery attempt, with the current question and a short
+            # instruction. Never recycle a broken turn or launch tools here.
+            if self.store.memory_epoch()!=epoch:
+                raise ProviderError('Das Gespräch wurde inzwischen gelöscht.',409)
+            address=self.store.settings().get('user_address') or 'Sir'
+            user_name=self.store.settings().get('user_name') or 'unbekannt'
+            recovery={**payload,'messages':[
+                {'role':'system','content':
+                 'Du bist '+persona_name(self.store)+'. Antworte auf Deutsch direkt auf die Frage in 1–4 verständlichen Sätzen. '
+                 'Der Nutzer heißt '+user_name+'; gewünschte Anrede: '+address+'. '
+                 'Verstehe eindeutige Versprecher aus dem Zusammenhang. Bei mehreren möglichen Bedeutungen frage kurz nach dem unklaren Wort. '
+                 'Wenn ein nötiger Bezug fehlt, stelle eine konkrete Rückfrage. Bei lockeren Gesprächen darfst du trocken und freundlich witzig sein. '
+                 'Du kannst hier nur antworten, keine Apps bedienen. Behaupte keine ausgeführten Aktionen. '
+                 'Keine Floskel wie Anfrage erfüllt oder ich hoffe du bist in der Lage. Erkläre stattdessen den angefragten Inhalt.'},
+                {'role':'user','content':text.strip()}]}
+            recovered=self.transport('/api/chat',recovery)
+            recovered_message=recovered.get('message')
+            recovered_reply=recovered_message.get('content') if isinstance(recovered_message,dict) else None
+            if (recovered.get('done') is not True or not isinstance(recovered_reply,str) or not recovered_reply.strip()
+                    or len(recovered_reply)>24000 or recovered_message.get('tool_calls')):
+                raise ProviderError('Auch der lokale Antwortversuch hat keine gültige Textantwort geliefert.',502)
+            reply=recovered_reply
         if re.match(r'^(?:öffne|starte|mach|erstelle|baue|bediene|klicke|bewege)\b',text.strip(),re.I) and re.search(r'blender|maus|notiz|\bapp\b|fenster|programm|datei',text,re.I) and re.search(r'ich habe.{0,100}(?:geöffnet|erstellt|ausgeführt)|(?:auftrag|aufgabe).{0,30}(?:erfüllt|erledigt)|wurde.{0,20}(?:geöffnet|ausgeführt|erfüllt)',reply,re.I|re.S):
             reply='Für diese Geräteaktion liegt mir kein bestätigtes Werkzeugergebnis vor. Es wurde durch diese Textantwort nichts ausgeführt. Nutze den sichtbaren Desktop-Auftrag; dort erscheinen tatsächliche Fehler und Ergebnisse.'
         if conversation=='default':reply=_repair_chat_reply(reply,text,self.store.history(conversation)[-12:],self.store)

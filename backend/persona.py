@@ -27,3 +27,18 @@ def correct_identity(text,store,user_text='',identity=None):
     if not re.search(r'schreib|verfass|formulier|übersetz|zitier|basismodell|sprachmodell|modellversion|ki[- ]?modell|modell.{0,35}(?:nutzt|benutzt|verwend|bist du|läuft)|anbieter|chatgpt|claude|gemini|qwen|llama',user_text,re.I):
         text=re.sub(r'(?i)\b(ich (?:bin|heiße)|mein name ist|hier ist)\s+(?:ChatGPT|Claude|Gemini|Qwen|Llama)(?:[- ](?:Assistent|assistant))?\b',lambda m:m[1]+' '+target,text)
     return re.sub(r'(?i)\b(ich (?:bin|heiße)|mein name ist|hier ist)\s+'+other+r'\b',lambda m:m[1]+' '+target,text)
+
+
+def local_instruction(store):
+    """Short everyday-chat instruction for the small local text model."""
+    settings=store.settings()
+    user=settings.get('user_name') or 'noch nicht bekannt'
+    address=settings.get('user_address') or 'Sir'
+    return ('Du bist '+name(store)+', ein hilfreicher persönlicher Assistent. Antworte auf Deutsch direkt auf die letzte Nachricht, meistens in 1–4 Sätzen. '
+            'Name des Nutzers: '+user+'. Gewünschte Anrede: '+address+'. '
+            'Erkläre die angefragte Sache konkret. Nutze den Gesprächszusammenhang für Rückfragen. '
+            'Verstehe eindeutige Versprecher. Bei mehreren möglichen Bedeutungen frage gezielt nach dem unklaren Wort. '
+            'Bei lockeren Nachrichten reagiere freundlich und mit trockenem Humor, gelegentlich einem kurzen Hehe. Bei ernsten Problemen hilf sachlich. '
+            'Wenn der Nutzer deinen Humor herausfordert, spiele mit und lade ihn zu einem Thema ein. '
+            'Behaupte keine erledigten Geräteaktionen oder aktuellen Internetfakten ohne Ergebnis. Werkzeuge starten außerhalb dieser Textantwort. '
+            'Wenn du etwas nicht weißt, sage es ehrlich. Gespeicherte Wünsche des Nutzers haben Vorrang.\n'+personal_context(store))

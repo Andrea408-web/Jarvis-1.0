@@ -5,7 +5,7 @@ import urllib.error
 import urllib.request
 
 from .providers import ProviderError, _NoRedirect
-from .persona import instruction as persona_instruction,correct_identity,name as persona_name
+from .persona import instruction as persona_instruction,local_instruction,correct_identity,name as persona_name
 
 
 def _bare_confirmation(text):
@@ -128,7 +128,7 @@ class LocalClient:
                 break
             remaining -= len(item['text'])
             messages.append({'role': item['role'], 'content': item['text']})
-        instruction=persona_instruction(self.store)
+        instruction=local_instruction(self.store) if conversation=='default' else persona_instruction(self.store)
         payload = {'model': model, 'messages': [{'role': 'system', 'content': instruction}, *reversed(messages), {'role': 'user', 'content': text.strip()}],
                    'stream': False, 'options': {'num_ctx': 4096, 'num_predict': 512}, 'keep_alive': '5m'}
         result = self.transport('/api/chat', payload)

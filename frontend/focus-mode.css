@@ -11,3 +11,16 @@ body.mac-console .core-column{position:relative}#focus-launch{position:absolute;
 #focus-mode #focus-welcome{display:none}#focus-mode #focus-form{display:none}#focus-mode.typing:not(.only-core) #focus-form{display:flex}#focus-mode:not(.has-work) .focus-mode-switch{visibility:hidden}#focus-core{cursor:pointer;outline-offset:-12px}#focus-mode #focus-type{font-size:11px;padding:8px 10px}
 
 #focus-window-launch{position:absolute;right:12px;top:73px;z-index:4;border:1px solid #d1b75633;border-radius:6px;padding:7px 10px;background:#111007e8;color:var(--gold,#ffd65b);font:10px system-ui;cursor:pointer}.focus-mode-label{position:absolute;left:5px;top:14px;font:9px monospace;letter-spacing:.1em;color:#d4c17d}#focus-mode.has-work .focus-mode-label{display:none}
+
+/* Warm, compact work stage; the core remains the primary control. */
+#focus-mode{background:radial-gradient(ellipse at 50% 42%,#a66d1012,transparent 62%),#08090b;color:#f8ead0;padding:22px clamp(18px,4vw,64px)}
+#focus-mode header{max-width:1200px;margin:auto;background:#0b0c0ed9;border-bottom:1px solid #e6b85922;padding:8px 0 15px;gap:12px}
+#focus-mode header>div:last-child{gap:6px}#focus-mode button{background:#171714;border-color:#dcb66e38;border-radius:20px;padding:10px 16px;color:#eadbc0}
+#focus-talk{background:#e9bd63!important;color:#20190d!important;border-color:#ffdda0!important}#focus-talk[aria-pressed=true]{background:#ffe2a3!important;box-shadow:0 0 22px #e5ae3326}
+#focus-mode.only-core .focus-energy{margin:clamp(20px,5vh,65px) auto 0}#focus-mode.only-core #focus-core{width:min(68dvh,80vw);filter:drop-shadow(0 0 22px #ffbd380a)}
+#focus-mode.only-core #focus-status{display:block;max-width:420px;min-height:36px;margin:0 auto;color:#ddccac;font:12px/1.6 system-ui}
+.focus-mode-label{position:static;font:10px monospace;letter-spacing:.2em;color:#f0c77d}#focus-mode:not(.has-work) .focus-mode-switch{display:none}
+#focus-mode .focus-work{padding:20px clamp(15px,3vw,35px);border:1px solid #d9b96e22;border-radius:18px;background:#111214b3;box-sizing:border-box}
+#focus-answer{font:16px/1.8 system-ui;color:#f3eadb}#focus-task{font-size:13px;letter-spacing:.06em;color:#c6ab78}#focus-steps{color:#baa98e}#focus-form{background:#101113f2}
+#focus-mode[data-mode=astra]{background:radial-gradient(ellipse at 50% 42%,#16578a22,transparent 62%),#080c13;color:#d8edff}#focus-mode[data-mode=astra] #focus-talk{background:#9edfff!important;color:#102232!important}
+@media(max-width:700px){#focus-mode header{flex-wrap:wrap}.focus-mode-label{flex-basis:100%;padding-bottom:5px}#focus-mode button{padding:9px 11px}#focus-mode.only-core #focus-core{width:min(62dvh,85vw)}#focus-mode .focus-work{padding:16px}}

@@ -68,3 +68,13 @@ class RecoveryTests(unittest.TestCase):
         self.assertIn('leg los',reply)
         self.assertEqual(transport.call_args.args[1]['messages'][-1]['content'],text)
         self.assertIn('mehreren möglichen Bedeutungen',transport.call_args.args[1]['messages'][0]['content'])
+
+    def test_first_local_prompt_is_compact_and_keeps_user_preferences(self):
+        from backend.persona import instruction
+        transport=Mock(return_value=response('Dann leg los, Sir.'))
+        LocalClient(self.store,transport).chat('Ich will deinen Humor herausfordern')
+        prompt=transport.call_args.args[1]['messages'][0]['content']
+        self.assertLess(len(prompt),len(instruction(self.store)))
+        self.assertIn('Versprecher',prompt)
+        self.assertIn('Humor',prompt)
+        self.assertIn('JARVIS',prompt)

@@ -54,3 +54,19 @@ class RadioDirectoryTests(unittest.TestCase):
   result=radio_search({'query':'Gong 96.3'},lambda url:('bad json',url))
   self.assertEqual(result['items'],[])
   self.assertIn('nicht erreichbar',result['message'])
+
+class PublicSpotifyLinkTests(unittest.TestCase):
+ def test_only_real_spotify_track_hosts_and_ids(self):
+  from backend.media import spotify_track
+  key='b'*22
+  self.assertEqual(spotify_track('https://open.spotify.com/intl-de/track/'+key+'?si=share'),key)
+  for url in ['https://open.spotify.com.evil.test/track/'+key,'https://user:pass@open.spotify.com/track/'+key,'http://open.spotify.com/track/'+key,'https://open.spotify.com/track/invalid','https://open.spotify.com/album/'+key]:self.assertIsNone(spotify_track(url))
+ def test_public_link_search_and_no_result_fallback(self):
+  from backend.media import spotify_search
+  key='b'*22
+  html='<a class="result__a" href="https://open.spotify.com/track/'+key+'">Starlight - Example Artist | Spotify</a><a class="result__a" href="https://www.youtube.com/watch?v=AbC123_efGh">Wrong provider</a>'
+  result=spotify_search({'query':'Starlight von Example Artist'},lambda url:(html,url))
+  self.assertEqual(len(result['items']),1);self.assertEqual(result['items'][0]['id'],key)
+  result=spotify_search({'query':'Unknown Song'},lambda url:('<html></html>',url))
+  self.assertEqual(result['items'],[]);self.assertIn('/search/Unknown%20Song',result['search_url'])
+  self.assertIn('Link hier ein',result['message'])

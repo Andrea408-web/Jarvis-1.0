@@ -87,3 +87,16 @@ class WebsiteTests(unittest.TestCase):
      time.sleep(.01)
     self.assertEqual(job['status'],'completed');page=app.office.site(result['job_id']).decode();self.assertIn('Testprojekt',page);self.assertIn('hero-art',page);self.assertIn('kontrollierten Modellantwort',page)
    finally:app.office.stop()
+
+ def test_website_purpose_changes_layout_and_local_action_without_changing_model_text(self):
+  spec={'title':'Nordlicht','intro':'Ein klarer Entwurf für eine konkrete Idee.','sections':[{'title':'Idee','text':'Dieser erste Inhalt kommt aus der Modellantwort.'},{'title':'Arbeitsweise','text':'Dieser zweite Inhalt bleibt unverändert.'},{'title':'Details','text':'Dieser dritte Inhalt bleibt unverändert.'}]}
+  with tempfile.TemporaryDirectory() as folder:
+   path=Path(folder)/'site.html';outputs=[]
+   for task,purpose,cta in [('Website für meinen Handwerksbetrieb','business','Angebot entdecken'),('Ein Portfolio für meine Fotografie','portfolio','Arbeiten ansehen'),('Eine Produkt-Website für meine Marke','product','Details entdecken')]:
+    with self.subTest(purpose=purpose):
+     build(json.dumps(spec),task,path,lambda _:None);data=path.read_text();outputs.append(data)
+     self.assertIn('class="purpose-'+purpose+'"',data);self.assertIn('href="#inhalte">'+cta,data)
+     for section in spec['sections']:self.assertIn(section['text'],data)
+     self.assertNotIn('M249 168h29',data)  # Coffee illustration is reserved for a matching topic.
+     self.assertNotIn('<script',data);self.assertNotIn('onclick=',data)
+   self.assertEqual(len(set(outputs)),3)

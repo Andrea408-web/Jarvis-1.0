@@ -58,6 +58,58 @@ def _validate_subject(model,text):
         raise ValueError('Der 3D-Entwurf enthält noch keine erkennbaren Optik- und Display-Baugruppen für deine VR-Brille. Es wird kein beliebiges Ersatzmodell als passende Brille ausgegeben. Beschreibe die gewünschten Module genauer oder starte einen neuen Versuch.')
 
 
+def _source_brief(text):
+    return str(text).split('\nModellierungsanforderung:',1)[0]
+
+
+def _simple_body_requested(text):
+    # A deliberately requested primitive is a legitimate result. Mentioning a
+    # material plate or a base later in an object request is not that request.
+    primitive=re.search(r'\b(?:ein|eine|einen|eines|einer|den|die|das)\s+(?:(?:einfach\w*|schlicht\w*|einzeln\w*|massiv\w*|rechteckig\w*|quadratisch\w*|klein\w*|groß\w*|3d[- ]?)\s+)*(?:quader|würfel|wuerfel|block|klotz|platte|brett|testkörper)\w*\b',text,re.I)
+    if primitive:
+        prefix=text[:primitive.start()]
+        words=re.findall(r'[a-zäöüß]+',prefix.lower())
+        allowed=r'(?:(?:erstell|bau|mach|zeichn|zeig|entwerf)\w*|entwirf|mir|bitte|mal|doch|ich|will|möchte|brauche|ein|eine|einen|eines|einer|als|von|für|d|modell|prototyp|ansicht)'
+        if all(re.fullmatch(allowed,word) for word in words):return True
+    return bool(re.search(r'\b(?:nur )?ein(?:faches)?\s+(?:einfaches\s+)?(?:3d[- ]?)?(?:testmodell|grundmodell|modell)[.!? ]*$',text,re.I))
+
+
+def _lamp_needed(text):
+    from .workshop_feedback import lighting_request
+    return bool(re.search(r'lamp\w*|leucht(?:e|objekt)\w*',text,re.I) and lighting_request(text) is not False)
+
+
+def _adequacy_questions(model,text):
+    """Reject clear semantic nonanswers, without pretending to judge all CAD."""
+    source=_source_brief(text)+' '+_source_brief(model.get('brief',''))
+    parts=model.get('parts',[])
+    if not parts:return ['Welche sichtbaren Bestandteile soll der Gegenstand besitzen?']
+    questions=[]
+    lamp=_lamp_needed(source)
+    if len(parts)==1 and parts[0].get('shape')=='box' and (lamp or not _simple_body_requested(source)):
+        questions.append('Der Entwurf besteht nur aus einem Quader und beschreibt deinen Gegenstand noch nicht. Welche Form und wichtigsten Bestandteile sollen erkennbar sein?')
+    if lamp:
+        emitters=[p for p in parts if p.get('material')=='light']
+        supports=[p for p in parts if p.get('material')!='light' and re.search(r'sockel|fuß|fuss|arm|halter|fassung|stütz|gehäuse|gehaeuse|schirm|bogen|träger|traeger|befestig|aufhäng|wandplatte|grundplatte',str(p.get('name','')),re.I)]
+        if not emitters or not supports:
+            questions.append('Für die Lampe fehlen getrennte erkennbare Lichtquelle und tragende Teile. Soll es zum Beispiel eine Tisch-, Wand- oder Pendelleuchte werden?')
+    geometry={(p.get('shape'),tuple(p.get('size',[])),tuple(p.get('position',[])),tuple(p.get('rotation',[0,0,0]))) for p in parts}
+    if len(parts)>1 and len(geometry)==1:
+        questions.append('Alle Teile liegen als dieselbe Geometrie übereinander. Wie sollen die Teile räumlich zueinander angeordnet sein?')
+    return questions[:3]
+
+
+def _generation_brief(text,previous):
+    source=text+' '+_source_brief((previous or {}).get('brief',''))
+    if _simple_body_requested(source) and not _lamp_needed(source):return text
+    requirements=('\nModellierungsanforderung: Stelle die zum konkreten Gegenstand gehörenden Bestandteile getrennt, sinnvoll benannt und räumlich nachvollziehbar dar. '
+                  'Wähle Geometrie und sichtbare Details passend zur gewünschten Funktion. Ein unbestimmter Platzhalter stellt den Gegenstand noch nicht dar. '
+                  'Fehlen nötige Angaben zur Form oder Funktion, liefere konkrete Rückfragen statt erfundener Bauteile.')
+    if _lamp_needed(source):
+        requirements+=' Für die Lampe Lichtquelle mit material light und Befestigung beziehungsweise tragende Teile separat darstellen. Keine geprüfte Elektrik behaupten.'
+    return text+requirements if len(text)+len(requirements)<=2400 else text
+
+
 def guide(model,text):
     """Readable guide from measured model data, not invented certification."""
     supplies=copy.deepcopy(model.get('supplies',[]))
@@ -141,7 +193,7 @@ class Workbench:
             previous_model=None if new_goal else stored
             from .workshop import DEFAULT
             spec=copy.deepcopy(previous_model['spec'] if previous_model else {**DEFAULT,'template':'custom','material':'plastic','thickness':3,'variant':'classic','finish':'unspecified'})
-            request={'spec':spec,'request':text,'automatic':True,'free_design':True}
+            request={'spec':spec,'request':_generation_brief(text,previous_model),'automatic':True,'free_design':True}
             if previous_model:request['previous']=copy.deepcopy(previous_model)
             job=self.app.workshop.submit({'id':key,'request':request},owner)
             now=time.monotonic();self.entries[key]={'owner':owner,'text':text,'updated':now}
@@ -183,10 +235,18 @@ class Workbench:
             model=job.get('result')
             if not isinstance(model,dict):return {**out,'state':'error','message':'Der 3D-Auftrag lieferte keinen verwendbaren Entwurf.'}
             if model.get('needs_details'):return {**out,'state':'needs_details','questions':copy.deepcopy(model.get('questions',[])),'message':'Für den Entwurf fehlen noch Angaben.'}
+            model=copy.deepcopy(model)
+            if isinstance(model.get('brief'),str):model['brief']=_source_brief(model['brief'])
             try:_validate_subject(model,entry['text'])
             except ValueError as error:
                 retained=self.owners.get(entry['owner'],{}).get('model')
                 return {**out,'state':'error','message':str(error),'previous_retained':bool(retained),**({'previous_model':copy.deepcopy(retained),'previous_guide':guide(retained,str(retained.get('brief') or entry['text']))}if retained else{})}
+            questions=_adequacy_questions(model,entry['text'])
+            if questions:
+                retained=self.owners.get(entry['owner'],{}).get('model')
+                return {**out,'state':'needs_details','message':'Die Modellantwort bildet deinen Gegenstand noch nicht ausreichend ab. Es wurde kein passender neuer Entwurf bestätigt.',
+                        'questions':questions,'previous_retained':bool(retained),
+                        **({'previous_model':copy.deepcopy(retained),'previous_guide':guide(retained,str(retained.get('brief') or entry['text']))} if retained else{})}
             owner=self.owners.get(entry['owner'])
             if owner and owner['id']==job['id']:owner['model']=copy.deepcopy(model)
             out.update(title=model['title'],parts=copy.deepcopy(model['parts']),guide=guide(model,entry['text']),model=copy.deepcopy(model))

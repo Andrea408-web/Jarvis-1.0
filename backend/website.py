@@ -6,7 +6,7 @@ from pathlib import Path
 
 INSTRUCTION=('Erstelle einen konkreten Website-Entwurf für den Auftrag als JSON. Nur diese Struktur: '
  '{"title":"Seitentitel","intro":"Einleitung","sections":[{"title":"Überschrift","text":"Inhalt"}]}. '
- 'Drei passende Abschnitte, konkrete deutsche Texte. Kein HTML, JavaScript oder Markdown. Keine erfundenen Kontaktdaten, Zertifikate oder Kundenbewertungen.')
+ 'Kurzer prägnanter Titel, ein konkreter Einleitungssatz und genau drei Abschnitte mit je 1–2 kurzen Sätzen. Unternehmensseite: Angebot, Vorgehen, nächster Schritt. Portfolio: Arbeiten, Arbeitsweise, Profil. Produktseite: Idee, Nutzen, Details. Keine leeren Werbeversprechen. Kein HTML, JavaScript oder Markdown. Keine erfundenen Kontaktdaten, Zertifikate oder Kundenbewertungen.')
 
 def requested(text):
     from .request_language import normalize, negated_request
@@ -39,20 +39,36 @@ STYLE = r"""
 """
 
 
+
+
+STYLE += r"""
+.hero-summary{display:flex;gap:10px 20px;flex-wrap:wrap;margin:26px 0 0;padding:20px 0 0;list-style:none;border-top:1px solid #25272416}.hero-summary li{font-size:10px;color:#6b6d62;line-height:1.5;overflow-wrap:anywhere;max-width:25ch}.hero-summary li:before{content:"";display:inline-block;width:5px;height:5px;margin-right:8px;background:var(--accent);border-radius:50%}.purpose-business .hero-art{border-radius:90px 22px 22px 22px}.purpose-business .content-card:first-child{background:var(--soft);border-color:transparent}.purpose-business .content-card:first-child h3{font-size:26px}.purpose-portfolio h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.055em;line-height:.98;font-size:clamp(48px,6.3vw,88px)}.purpose-portfolio .hero-art{border-radius:3px;transform:rotate(3deg);border:9px solid #fff;outline:1px solid #25272412;box-shadow:0 20px 25px #2527240a}.purpose-portfolio .hero-link{background:transparent;color:#252724;padding:12px 0;border-bottom:1px solid #252724;border-radius:0;box-shadow:none}.purpose-portfolio .content-grid{display:flex;flex-direction:column;gap:0}.purpose-portfolio .content-card{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1.5fr);gap:24px;align-items:start;background:transparent;border:0;border-top:1px solid #25272420;border-radius:0;padding:30px 0}.purpose-portfolio .content-card:only-child{max-width:none}.purpose-portfolio .content-card h3{font-size:25px;margin:0}.purpose-portfolio .card-index{border:0;margin:0;justify-content:flex-start}.purpose-product .hero{display:flex;flex-direction:column;text-align:center;gap:40px;padding:60px 0 50px}.purpose-product .hero-copy{max-width:760px}.purpose-product h1{max-width:14ch;margin:0 auto 22px;font-size:clamp(46px,6.5vw,88px)}.purpose-product .intro{margin-left:auto;margin-right:auto}.purpose-product .hero-summary{justify-content:center;border:0;padding:0}.purpose-product .hero-art{width:100%;aspect-ratio:3/1;min-height:240px;max-height:340px;border-radius:24px}.purpose-product .hero-art>svg{height:100%;width:auto;max-width:100%}.purpose-product .art-caption{justify-content:center}.purpose-product .content-card{border:0;border-top:2px solid var(--accent);border-radius:0;background:#ffffff7a}.purpose-product .hero-link{border-radius:40px;padding-left:25px;padding-right:25px}@media(max-width:640px){.purpose-business .hero-art{border-radius:60px 16px 16px 16px}.purpose-portfolio h1{font-size:clamp(43px,11vw,64px)}.purpose-portfolio .hero-art{width:calc(100% - 16px);margin:8px;transform:rotate(2deg)}.purpose-portfolio .content-card{grid-template-columns:28px minmax(0,1fr);gap:12px}.purpose-portfolio .content-card p{grid-column:2}.purpose-product .hero{padding-top:38px;gap:28px}.purpose-product h1{font-size:clamp(42px,11vw,64px)}.purpose-product .hero-art{aspect-ratio:1.3}.hero-summary{margin-top:20px;padding-top:16px}}
+"""
+
+
+def _purpose(task,title):
+    subject=task+' '+title
+    if re.search(r'portfolio|fotograf|designer|designstudio|atelier|künstler|illustrator|musiker|\bband\b',subject,re.I):return 'portfolio'
+    if re.search(r'produkt|\bshop\b|\bstore\b|marke|sneaker|kopfhörer|kosmetik|parfum|software|\bapp\b|\bsaas\b',subject,re.I):return 'product'
+    return 'business'
+
 def _presentation(task, title):
     """Choose from original, fixed decorative assets; model output is never CSS."""
     subject=task+' '+title
     if re.search(r'kaffee|café|cafe|bäck|bakery|restaurant|küche|essen',subject,re.I):
         return ('#cc7955','#ebd8c9','coffee')
-    if re.search(r'band|musik|konzert|kunst|atelier|foto|design',subject,re.I):
+    if _purpose(task,title)=='portfolio':
         return ('#bc786d','#ecd9d4','creative')
-    return ('#d49b48','#e8dfc7','studio')
+    if _purpose(task,title)=='product':return ('#9b805d','#e4ded3','studio')
+    return ('#d49b48','#e8dfc7','business')
 
 
 def _illustration(kind):
     # Decorative vectors are original local artwork, never a claimed product photo.
     if kind=='coffee':
         drawing='<ellipse cx="200" cy="294" rx="108" ry="22" fill="#252724" opacity=".09"/><ellipse cx="194" cy="270" rx="104" ry="25" fill="#fffcf7"/><path d="M249 168h29c35 0 38 56 3 62h-25" fill="none" stroke="#fffcf7" stroke-width="20"/><path d="M108 148h158v70c0 76-153 76-158 0z" fill="#fffcf7"/><ellipse cx="187" cy="149" rx="79" ry="22" fill="#d1b79d"/><ellipse cx="187" cy="149" rx="67" ry="15" fill="#5d4034"/><path d="M159 109c-22-24 22-29 2-55m38 55c-22-24 22-29 2-55" fill="none" stroke="#fffcf7" stroke-width="4" stroke-linecap="round"/><path d="M130 177v39c0 14 8 24 20 29" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'
+    elif kind=='business':
+        drawing='<ellipse cx="205" cy="313" rx="116" ry="20" fill="#252724" opacity=".08"/><path d="M104 163l92-53 104 59-91 54z" fill="#fffaf2"/><path d="M104 163v112l105 60V223z" fill="var(--accent)"/><path d="M209 223v112l91-54V169z" fill="#755f40"/><path d="M130 195l23 13v32l-23-13zm40 23l23 13v32l-23-13zm-40 37l23 13v32l-23-13z" fill="#fffaf2"/><path d="M231 227l42-25v49l-42 25z" fill="#ece4d5"/><path d="M198 79V53m-57 47l-17-18m144 28l20-20" stroke="#252724" stroke-width="2" stroke-linecap="round"/>'
     elif kind=='creative':
         drawing='<ellipse cx="207" cy="306" rx="114" ry="20" fill="#252724" opacity=".08"/><rect x="102" y="79" width="181" height="219" rx="9" fill="#fffaf2" transform="rotate(-11 200 190)"/><rect x="142" y="107" width="164" height="187" rx="9" fill="var(--accent)" transform="rotate(9 220 200)"/><circle cx="212" cy="175" r="39" fill="#f4e4d4"/><path d="M165 259l45-65 53 65z" fill="#252724"/><path d="M191 259l41-42 32 42z" fill="#fffaf2" opacity=".8"/><circle cx="111" cy="92" r="14" fill="var(--accent)"/><path d="M299 73v30m-15-15h30" stroke="#252724" stroke-width="2"/>'
     else:
@@ -63,20 +79,23 @@ def _illustration(kind):
 def build(reply,task,path,progress):
     spec,basic=specification(reply,task);path=Path(path);blocks=[]
     accent,soft,kind=_presentation(task,spec['title'])
+    purpose=_purpose(task,spec['title'])
+    eyebrow,cta,overview={'business':('UNTERNEHMEN & IDEE','Angebot entdecken','Was dich erwartet'),'portfolio':('ARBEITEN & PERSPEKTIVEN','Arbeiten ansehen','Ausgewählte Einblicke'),'product':('PRODUKT & KONZEPT','Details entdecken','Die Idee im Detail')}[purpose]
     escape=html.escape
     navigation=''.join('<a href="#section-'+str(i)+'">'+escape(section['title'])+'</a>' for i,section in enumerate(spec['sections']))
-    badge='BASISENTWURF' if basic else 'DEIN WEBSITE-ENTWURF'
+    badge='BASISENTWURF' if basic else eyebrow
+    summary='<ul class="hero-summary">'+''.join('<li>'+escape(section['title'])+'</li>' for section in spec['sections'][:3])+'</ul>'
     note='<p class="draft-note">Einfacher Grundentwurf aus dem KI-Text.</p>' if basic else ''
     start=('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
            '<meta name="color-scheme" content="light"><title>'+escape(spec['title'])+'</title><style>'+STYLE+'</style></head>'
-           '<body style="--accent:'+accent+';--soft:'+soft+'"><div class="page"><header class="site-header">'
+           '<body class="purpose-'+purpose+'" style="--accent:'+accent+';--soft:'+soft+'"><div class="page"><header class="site-header">'
            '<a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">'+escape(spec['title'])+'</span></a>'
            '<nav class="site-nav" aria-label="Seitenabschnitte">'+navigation+'</nav></header><main id="top">'
            '<section class="hero" aria-labelledby="site-title"><div class="hero-copy"><p class="eyebrow">'+badge+'</p>'
            '<h1 id="site-title">'+escape(spec['title'])+'</h1><p class="intro">'+escape(spec['intro'])+'</p>'+note+
-           '<a class="hero-link" href="#inhalte">Entwurf ansehen <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 15L15 4M5 4h10v10" fill="none" stroke-width="1.5"/></svg></a></div>'
+           '<a class="hero-link" href="#inhalte">'+cta+' <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 15L15 4M5 4h10v10" fill="none" stroke-width="1.5"/></svg></a>'+summary+'</div>'
            '<div class="hero-art" aria-hidden="true">'+_illustration(kind)+'<span class="art-caption">Illustration</span></div></section>'
-           '<div class="section-heading"><h2 id="inhalte">Im Überblick</h2><a href="#top">Nach oben ↑</a></div><div class="content-grid">')
+           '<div class="section-heading"><h2 id="inhalte">'+overview+'</h2><a href="#top">Nach oben ↑</a></div><div class="content-grid">')
     footer=('</div></main><footer class="site-footer"><span><strong>Mit Jarvis erstellt.</strong> Lokaler Website-Entwurf.</span>'
             '<span>Inhalte vor Veröffentlichung prüfen.<br>Formulare, Buchungen und Shops sind hier nicht angebunden.</span></footer></div></body></html>')
     def save():

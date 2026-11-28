@@ -1,4 +1,4 @@
-"""Real local OAuth callback/API with synthetic Spotify transport and SDK events.
+"""Legacy optional module: real local OAuth callback/API with synthetic Spotify transport and SDK events.
 No account login, protected audio decoding or live Spotify availability is claimed.
 """
 import json,sys,tempfile,threading
@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as folder:
    context.route('https://accounts.spotify.com/authorize?**',authorize)
    context.route('https://sdk.scdn.co/spotify-player.js',lambda r:r.fulfill(content_type='text/javascript',body='''window.fakeSpotify={players:[],activations:0};window.Spotify={Player:class{constructor(options){this.options=options;this.events={};this.volume=options.volume;fakeSpotify.players.push(this)}addListener(name,fn){this.events[name]=fn}connect(){this.options.getOAuthToken(token=>{fakeSpotify.hadToken=!!token;setTimeout(()=>this.events.ready?.({device_id:'test-device-123456'}),0)});return Promise.resolve(true)}activateElement(){fakeSpotify.activations++;return Promise.resolve()}disconnect(){this.disconnected=true}pause(){this.events.player_state_changed?.({paused:true,track_window:{current_track:{name:'Starlight',artists:[{name:'Example Artist'}]}}});return Promise.resolve()}resume(){this.events.player_state_changed?.({paused:false,track_window:{current_track:{name:'Starlight',artists:[{name:'Example Artist'}]}}});return Promise.resolve()}seek(){return Promise.resolve()}setVolume(value){this.volume=value;return Promise.resolve()}}};window.onSpotifyWebPlaybackSDKReady?.();'''))
    page.goto(base);page.wait_for_function('()=>!!JarvisMedia&&!!JarvisBridge&&!!JarvisFocus')
-   page.locator('#spotify-connect-entry').click();page.locator('#jarvis-spotify-connect').wait_for()
+   page.evaluate("async()=>{window.legacySpotify=await import('/spotify-connect.js');await legacySpotify.openSpotify()}");page.locator('#jarvis-spotify-connect').wait_for()
    assert page.locator('#sp-redirect').input_value()==base+'/api/spotify/callback'
    page.locator('#sp-client').fill('a'*32)
    with page.expect_popup():page.locator('#sp-login').click()
@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as folder:
    page.screenshot(path=str(ROOT/'artifacts/jarvis-spotify-profil.png'))
    page.locator('#sp-activate').click();page.wait_for_function('()=>!document.getElementById("jarvis-spotify-connect").open')
    assert page.evaluate('fakeSpotify.activations')==1
-   result=page.evaluate("()=>JarvisMedia.command('Spiel Starlight von Example Artist')")
+   result=page.evaluate("()=>legacySpotify.spotifyCommand({action:'search',query:'Starlight von Example Artist'})")
    assert result['playing'] is False
    play=[c for c in calls if c[0]=='PUT' and '/me/player/play?' in c[1]]
    assert play and play[-1][2]=={'uris':['spotify:track:'+TRACK]}
@@ -48,18 +48,18 @@ with tempfile.TemporaryDirectory() as folder:
    page.evaluate("()=>fakeSpotify.players[0].events.player_state_changed({paused:false,track_window:{current_track:{name:'Starlight',artists:[{name:'Example Artist'}]}}})")
    assert page.locator('#sp-now-toggle').inner_text()=='Pause'
    page.locator('#focus-window-launch').click();page.locator('#focus-mode').wait_for();page.wait_for_function('()=>document.getElementById("jarvis-spotify-now").parentElement.id==="focus-mode"')
-   page.evaluate("()=>JarvisBridge.sendMessage('Spiel Starlight von Example Artist auf Spotify')")
+   page.evaluate("()=>legacySpotify.spotifyCommand({action:'search',query:'Starlight von Example Artist'})")
    assert len([c for c in calls if c[0]=='PUT'])==2
-   page.evaluate("()=>JarvisMedia.command('Musik Pause')");assert page.locator('#sp-now-toggle').inner_text()=='Weiter'
-   page.evaluate("()=>JarvisMedia.command('Musik weiter')");assert page.locator('#sp-now-toggle').inner_text()=='Pause'
-   page.evaluate("()=>JarvisMedia.command('Musik leiser')");assert abs(page.evaluate('fakeSpotify.players[0].volume')-.55)<.001
+   page.evaluate("()=>legacySpotify.spotifyCommand({action:'pause'})");assert page.locator('#sp-now-toggle').inner_text()=='Weiter'
+   page.evaluate("()=>legacySpotify.spotifyCommand({action:'resume'})");assert page.locator('#sp-now-toggle').inner_text()=='Pause'
+   page.evaluate("()=>legacySpotify.spotifyCommand({action:'volume',value:.55})");assert abs(page.evaluate('fakeSpotify.players[0].volume')-.55)<.001
    before=len([c for c in calls if '/search?' in c[1]]);page.route('**/api/media/search',lambda r:r.fulfill(json={'items':[],'message':'Kontrollierte YouTube-Suche'}));page.evaluate("()=>JarvisMedia.command('Spiel einen Song auf YouTube')");assert len([c for c in calls if '/search?' in c[1]])==before
-   page.locator('#focus-spotify').click();page.locator('#jarvis-spotify-connect').wait_for()
+   page.evaluate('()=>legacySpotify.openSpotify()');page.locator('#jarvis-spotify-connect').wait_for()
    page.locator('#sp-disconnect').click();page.wait_for_function('()=>!JarvisSpotify.connected()')
    assert page.locator('#jarvis-spotify-now').is_hidden();assert page.evaluate('fakeSpotify.players[0].disconnected')
    assert not app.spotify.sessions
    assert not page.evaluate("Object.keys(localStorage).some(key=>/spotify/i.test(key))")
    assert 'synthetic-access' not in page.content();assert 'synthetic-refresh' not in page.content()
    page.locator('#sp-close').click();page.locator('#focus-exit').click();assert not errors,errors
-   browser.close();print('PASS: real PKCE callback/state, sanitized profile, official SDK protocol, gesture activation, exact track/device request, playback waits for SDK state, voice command in Focus, pause/resume/volume and disconnect; synthetic account and SDK, no live Spotify/audio claim.')
+   browser.close();print('PASS: real PKCE callback/state, sanitized profile, official SDK protocol, gesture activation, exact track/device request, playback waits for SDK state, direct legacy module in Focus, pause/resume/volume and disconnect; synthetic account and SDK, no live Spotify/audio claim.')
  finally:app.spotify.disconnect('127.0.0.1|');app.workshop.stop();app.office.stop();app.desktop.stop();server.shutdown();server.server_close();thread.join(2)

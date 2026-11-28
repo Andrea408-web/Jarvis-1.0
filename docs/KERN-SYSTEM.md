@@ -67,3 +67,12 @@ Nach einem Ergebnis kannst du etwa „Mach es runder“ sagen. Ein fehlgeschlage
 Websiteaufträge erstellen weiterhin echte lokale HTML-Dateien, nun mit responsivem Hero, Navigation, gestalteten Abschnitten und originaler lokaler Vektorgrafik. Eine reine Textantwort des kleinen Modells bleibt sichtbar als einfacher Basisentwurf gekennzeichnet. Die Tests verwenden kontrollierte lokale Modellantworten; sie belegen Datenfluss, Darstellung und Fehlerbehandlung, nicht die Qualität eines auf dem Mac installierten Modells.
 
 Natürliche Bauwünsche wie „Bau mir eine LED-Tischlampe“, „Mach mir mal eine Tischlampe mit LEDs“ oder „Lass uns eine Lampe bauen“ führen ebenfalls in den internen Entwurfsablauf. Man muss „3D-Anleitung“ nicht wörtlich sagen. Die Gitteroption blendet Kanten über den geschlossenen grauen Flächen ein, damit das Objekt beim Einschalten nicht nur aus Linien besteht.
+
+
+## Gestaltung und nachvollziehbare Ergebnisse
+
+Websiteentwürfe unterscheiden nun Unternehmens-, Produkt- und Portfolioseiten mit eigenständigen responsiven Layouts und lokalen Vektormotiven. Eine reine Textantwort bleibt ein gekennzeichneter Basisentwurf.
+
+Bei komplexeren 3D-Wünschen wird ein einzelner beliebiger Block nicht mehr als passender Entwurf ausgegeben. Eine Lampe benötigt getrennte Leucht- und tragende Bauteile. Unzureichende Ergebnisse führen zu konkreten Rückfragen; ein bisheriger gültiger Entwurf bleibt erhalten. Das verbessert die Ergebnisprüfung, nicht das Wissen des kleinen Modells.
+
+„Zeig mir etwas über das Unternehmen Apple“ öffnet eine Quellenansicht im Arbeitsmodus. Sie zeigt tatsächlich gelesene öffentliche Seitentexte, Quellenlinks und Abrufzeit. Nicht erreichbare Quellen sind ausdrücklich gekennzeichnet; aktuelle Kennzahlen werden nicht erfunden. Websuche muss eingeschaltet sein. Die Ansicht bleibt während des Gesprächs sichtbar. Die Tests verwenden kontrollierte öffentliche Seiten und lokale Modellantworten.

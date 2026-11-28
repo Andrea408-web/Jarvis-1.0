@@ -136,3 +136,65 @@ class NaturalBuildIntentTests(unittest.TestCase):
    self.assertTrue(requested(text),text)
   for text in ['Was ist eine LED?','Ich möchte eine Lampe kaufen','Mach Musik an','Baue eine Website über Lampen']:
    self.assertFalse(requested(text),text)
+
+
+class SemanticAdequacyTests(unittest.TestCase):
+ setUp=WorkbenchTests.setUp
+ tearDown=WorkbenchTests.tearDown
+ wait=WorkbenchTests.wait
+ start=WorkbenchTests.start
+ def box_fixture(self,name='Beliebiger Körper',material='plastic'):
+  return {'title':name,'parts':[{'name':name,'shape':'box','size':[120,80,50],'position':[0,40,0],'material':material}],
+          'steps':['Maße zuerst an einem Papiermodell prüfen.'],'features':['Ungeprüfter Formvorschlag.']}
+
+ def test_rich_object_single_box_asks_for_details_and_does_not_publish_geometry(self):
+  self.model.return_value=json.dumps(self.box_fixture())
+  result=self.start('Entwirf einen Fahrradständer als 3D-Modell')
+  self.assertEqual(result['state'],'needs_details',result)
+  self.assertNotIn('parts',result);self.assertIn('nur aus einem Quader',result['questions'][0])
+  self.model.assert_called_once()  # No new semantic retry or stock replacement.
+  self.assertIsNone(self.bench.owners['owner-a']['model'])
+
+ def test_explicit_solid_block_is_a_legitimate_single_part(self):
+  self.model.return_value=json.dumps(self.box_fixture('Massiver Quader'))
+  result=self.start('Erstelle einen einfachen Quader als 3D-Modell')
+  self.assertEqual(result['state'],'ready',result)
+  self.assertEqual(len(result['parts']),1);self.assertEqual(result['parts'][0]['shape'],'box')
+
+ def test_single_emitting_box_is_not_accepted_as_led_lamp_and_keeps_previous(self):
+  first=self.start();self.assertEqual(first['state'],'ready',first)
+  self.model.return_value=json.dumps(self.box_fixture('LED-Modul','light'))
+  result=self.start('Bau mir eine LED-Tischlampe')
+  self.assertEqual(result['state'],'needs_details',result)
+  self.assertTrue(result['previous_retained']);self.assertNotIn('parts',result)
+  self.assertEqual(result['previous_model']['parts'],first['parts'])
+  self.assertTrue(any('Lichtquelle' in row for row in result['questions']))
+  prompt=self.model.call_args.args[1][-1]['content']
+  self.assertIn('material light',prompt);self.assertIn('Bestandteile getrennt',prompt)
+
+ def test_valid_minimal_two_part_lamp_remains_available(self):
+  lamp=self.box_fixture('Kompakte LED-Leuchte')
+  lamp['parts']=[{'name':'Fertiges LED-Modul','shape':'cylinder','size':[60,4,60],'position':[0,24,0],'material':'light'},
+                 {'name':'Lampensockel','shape':'cylinder','size':[75,20,75],'position':[0,10,0],'material':'plastic'}]
+  self.model.return_value=json.dumps(lamp)
+  result=self.start('Entwirf eine kleine LED-Tischlampe als 3D-Modell')
+  self.assertEqual(result['state'],'ready',result);self.assertEqual(len(result['parts']),2)
+  self.assertNotIn('Modellierungsanforderung',result['model']['brief'])
+
+ def test_renaming_identical_overlapping_parts_is_not_an_assembly(self):
+  lamp=self.box_fixture('Fertiges LED-Modul','light')
+  lamp['parts'].append({**copy.deepcopy(lamp['parts'][0]),'name':'Lampensockel','material':'plastic'})
+  self.model.return_value=json.dumps(lamp)
+  result=self.start('Entwirf eine LED-Tischlampe als 3D-Modell')
+  self.assertEqual(result['state'],'needs_details',result)
+  self.assertTrue(any('übereinander' in question for question in result['questions']))
+
+ def test_material_plate_does_not_turn_rich_object_request_into_primitive(self):
+  self.model.return_value=json.dumps(self.box_fixture('Platte'))
+  result=self.start('Entwirf einen Fahrradständer aus einer einfachen Platte als 3D-Modell')
+  self.assertEqual(result['state'],'needs_details',result)
+
+ def test_explicit_topic_free_simple_test_model_is_allowed(self):
+  self.model.return_value=json.dumps(self.box_fixture('Testkörper'))
+  result=self.start('Erstelle nur ein einfaches Testmodell')
+  self.assertEqual(result['state'],'ready',result)

@@ -19,3 +19,6 @@
 @media(min-width:701px){.entry-phases{top:38%;bottom:auto}}
 
 #core-entry[data-mode=aeris]{--entry-color:#7ee5ac;background:radial-gradient(ellipse,#267d4522,transparent 65%),#07110c}
+
+/* Startup sequence retired: remaining device status view is static. */
+#core-entry .entry-cinema,#core-entry .entry-phases{display:none!important}#core-entry.entry-open #entry-art-host,#core-entry.entry-open header,#core-entry.entry-open .entry-readouts,#core-entry.entry-open footer,#core-entry.entry-open #entry-checks,#core-entry .entry-art *{animation:none!important;transition:none!important}

@@ -37,3 +37,5 @@ Der Modus nutzt den normalen Jarvis-Chat und die vorhandenen Werkzeuge. Mikrofon
 Der Arbeitsmodus öffnet jetzt ausdrücklich in „Arbeiten“ mit sichtbarer Eingabe und kurzer Einstiegshilfe. „Nur Kern“ ist eine eigene Ansicht; über „Arbeiten“ lässt sich das Eingabefeld jederzeit zurückholen. Auch ein gesprochener Auftrag schaltet wieder zur Arbeitsansicht. Fehler des normalen Chats werden direkt hier angezeigt und bleiben bis zum nächsten Auftrag nachvollziehbar.
 
 Der Einstieg ist nun sprachzentriert: „Mit Jarvis arbeiten“ öffnet zunächst den großen Kern ohne Formular und Einstiegskarte. Den Kern oder „Sprechen“ antippen, um die vorhandene Sprachfreigabe zu verwenden. Erst ein angenommener Auftrag zeigt die Arbeit mit kleinem Kern. Über „Tippen“ lässt sich bei Bedarf ein kleines Eingabefeld öffnen; nach dem Absenden wird es wieder geschlossen. Es gibt keine automatische Mikrofonfreigabe.
+
+Die Startanimation ist entfernt. Am Mac öffnet jetzt ein einzelner Klick auf den Energiekern direkt den sprachzentrierten Vollbild-Arbeitsmodus. Enter und Leertaste führen ebenso direkt dorthin. Die verbleibende Geräte-Statusansicht zeigt keine Startsequenz mehr.

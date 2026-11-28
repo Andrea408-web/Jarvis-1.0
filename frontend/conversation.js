@@ -2,7 +2,7 @@
 'use strict';
 (() => {
   const bridge=window.JarvisBridge;let active=false,sleeping=false,timer=null,starting=false,lastListen=0,clapStream=null,clapSource=null,clapAnalyser=null,clapFrame=0,lastPeak=0,armedPeak=0,clapBusy=false;
-  const buttons=[];const core=document.getElementById('reactor');core.setAttribute('role','button');core.tabIndex=0;core.setAttribute('aria-label','JARVIS Kernansicht öffnen');core.title='Antippen: persönliche Kernansicht öffnen';
+  const buttons=[];const core=document.getElementById('reactor');core.setAttribute('role','button');core.tabIndex=0;core.setAttribute('aria-label','Arbeitsmodus im Vollbild öffnen');core.title='Antippen: persönliche Kernansicht öffnen';
   const live=document.createElement('button');live.type='button';live.className='conversation-live';live.id='conversation-toggle';document.body.append(live);buttons.push(live);
   const note=document.createElement('p');note.className='voice-clap-note';note.textContent='Kern antippen: Gespräch an/aus. Das Mikrofon hört nur nach deiner Freigabe zu. Der Browser kann Sprache online verarbeiten; eine vollständig lokale Erkennung ist nicht garantiert.';document.querySelector('.audio-module').append(note);
   function update(){const name=window.JarvisAstra?.isAstra()?'Astra':'Jarvis';for(const button of buttons){button.textContent=active?'Gespräch beenden':sleeping?name+' aufwecken':'Mit '+name+' sprechen';button.setAttribute('aria-pressed',String(active));}core.setAttribute('aria-pressed',String(active));}
@@ -12,7 +12,7 @@
   function tick(){if(!active)return;if(document.hidden&&!window.JarvisAstra?.keepConversation()){stop();stopClaps();return;}const state=bridge.interaction();if(document.querySelector('dialog[open]:not(#office-dialog)'))return;if(!state.busy&&!state.recording&&state.mode!=='speaking'&&Date.now()-lastListen>1200&&!document.getElementById('mic-dialog').open)listen().catch(error=>{stop();bridge.message('error',error.message);});}
   window.addEventListener('astra:identity',update);
   function toggle(){if(active)stop();else start();}
-  live.onclick=toggle;core.onclick=()=>window.JarvisCore?.open?window.JarvisCore.open():toggle();core.addEventListener('keydown',event=>{if(event.key===' '||event.key==='Enter'){event.preventDefault();if(window.JarvisCore?.open)window.JarvisCore.open();else toggle();}});
+  live.onclick=toggle;core.onclick=()=>window.JarvisFocus?.open?window.JarvisFocus.open():toggle();core.addEventListener('keydown',event=>{if(event.key===' '||event.key==='Enter'){event.preventDefault();if(window.JarvisFocus?.open)window.JarvisFocus.open();else toggle();}});
   for(const dialog of document.querySelectorAll('dialog')){if(dialog.id==='mic-dialog'||!dialog.querySelector('.dialog-heading'))continue;const button=document.createElement('button');button.type='button';button.className='secondary-button conversation-switch';button.onclick=toggle;dialog.querySelector('.dialog-heading').append(button);buttons.push(button);}
   const micDialog=document.getElementById('mic-dialog');micDialog.addEventListener('close',()=>setTimeout(()=>{if(active&&!bridge.interaction().consented)stop();},0));
   window.addEventListener('jarvis:speech-ended',()=>{lastListen=Date.now();});window.addEventListener('jarvis:microphone-error',stop);window.addEventListener('jarvis:speech-error',()=>{lastListen=Date.now();});

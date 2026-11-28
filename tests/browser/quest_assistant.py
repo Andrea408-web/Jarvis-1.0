@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 source=ast.parse(Path(__file__).with_name('aeris_xr.py').read_text());RUNTIME=next(ast.literal_eval(n.value) for n in source.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='RUNTIME' for t in n.targets))
 RUNTIME=RUNTIME.replace('getViewerPose:()=>','getJointPose:joint=>window.jointPoses?.[joint]?{transform:{position:{x:jointPoses[joint][0],y:jointPoses[joint][1],z:jointPoses[joint][2]}}}:null,getViewerPose:()=>')
 with tempfile.TemporaryDirectory() as folder:
- app=Application(Path(folder)/'data');app.chat=lambda text:{'reply':name(app.store)+' antwortet auf: '+text,'proposals':[]}
+ app=Application(Path(folder)/'data');app.chat=lambda text,**kwargs:{'reply':name(app.store)+' antwortet auf: '+text,'proposals':[]}
  cert,key,_,_=certificates(Path(folder)/'cert','127.0.0.1');server=JarvisServer(('127.0.0.1',0),app,secure=True);server.device_auth=DeviceAuth()
  tls=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);tls.load_cert_chain(cert,key);server.socket=tls.wrap_socket(server.socket,server_side=True,do_handshake_on_connect=False);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start();url='https://127.0.0.1:'+str(server.server_port)
  try:

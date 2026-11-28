@@ -88,6 +88,8 @@ class Application:
         self.code_room = CodeRoom(self)
         from .workshop_jobs import WorkshopJobs
         self.workshop = WorkshopJobs(self)
+        from .workbench import Workbench
+        self.workbench = Workbench(self)
         from .studio_bridge import StudioBridge
         self.studio_bridge = StudioBridge(self.store.data_dir)
 
@@ -158,9 +160,10 @@ class Application:
         with self.desktop.lock:
             self.desktop.commands.clear()
             if self.desktop.plan and self.desktop.plan['state']=='review':self.desktop.stop()
+        self.workbench.clear()
         return {'ok':True,'pending':None}
 
-    def chat(self, text):
+    def chat(self, text, owner='local'):
         if not isinstance(text, str) or not text.strip() or len(text) > 12000:
             raise ValueError('Bitte eine Nachricht mit 1 bis 12.000 Zeichen eingeben.')
         text=re.sub(r'^(?:aeris|abriss|astra|asta|astda|astrid|asuka|jarvis)[,: ]+(?=(?:ich|mein|wie|wer|was|wo|wann|warum|wieso|kannst|könntest|würdest|öffne|starte|mach|erstelle|baue|modelliere|bitte|hallo|hi|danke|erklär|sag|zeig|nenne|schreibe|schreib|notiere|speichere|tippe|bewege|wieviel|rechne|berechne|eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|[0-9]+|chat|vergiss|lösche|alles|abbrechen|stopp?)\b)','',text.strip(),flags=re.I)
@@ -198,6 +201,10 @@ class Application:
                 if self.store.memory_epoch()!=epoch:raise ValueError('Der Chat wurde inzwischen gelöscht.')
                 self.dialogue.clear();self.store.append('user',text,expected_epoch=epoch);self.store.append('assistant',result['reply'],expected_epoch=epoch)
             return result
+        if self.workbench.handles(text,owner):
+            self.dialogue.clear()
+            snapshot=self.workbench.submit({'text':text},owner)
+            return {'reply':snapshot['message'],'proposals':[],'pending':None,'view':'workbench','workbench':snapshot}
         if task_request(text):self.dialogue.clear()
         answer=self.dialogue.answer(text)
         if answer:
@@ -546,7 +553,7 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/api/objects/info':
                 from .object_models import capabilities
                 return self._json(capabilities())
-            static = {'/web-call':'web-call.html','/web-call.js':'web-call.js','/web-call.css':'web-call.css','/tv':'tv.html','/tv.js':'tv.js','/tv.css':'tv.css','/': 'device.html' if self.server.device_auth or re.search(r'iPhone|iPad|iPod|Macintosh.*Mobile',self.headers.get('User-Agent',''),re.I) else 'index.html', '/index.html': 'index.html', '/mobile':'mobile.html','/mobile-app.js':'mobile-app.js','/boot.js':'boot.js','/task-board.js':'task-board.js','/discover.js':'discover.js','/quest':'aeris.html','/quest-assistant.js':'quest-assistant.js','/quest-hands.js':'quest-hands.js','/aeris':'iris.html','/iris':'iris.html','/aeris.js':'aeris.js','/aeris-assistant.js':'aeris-assistant.js','/aeris-xr.js':'aeris-xr.js','/aeris-pose.js':'aeris-pose.js','/aeris-holo.js':'aeris-holo.js','/vr-guide':'vr-guide.html','/video-editor':'video-editor.html','/video-editor.js':'video-editor.js','/video-renderer.js':'video-renderer.js','/companion':'call.html','/companion-actions.js':'companion-actions.js','/companion.js':'companion.js','/companion.css':'companion.css','/jarvis-orb.js':'jarvis-orb.js','/call':'call.html','/call-bridge.js':'call-bridge.js','/aeris-model.js':'aeris-model.js','/aeris-projects.js':'aeris-projects.js','/aeris-tracking.js':'aeris-tracking.js','/video-call.js':'video-call.js','/video-call.css':'video-call.css','/aeris-gestures.js':'aeris-gestures.js','/aeris-shell.css':'aeris-shell.css','/aeris-shell.js':'aeris-shell.js','/aeris-icon.svg':'aeris-icon.svg','/aeris-sw.js':'aeris-sw.js',
+            static = {'/workbench-view.js':'workbench-view.js','/workbench-view.css':'workbench-view.css','/web-call':'web-call.html','/web-call.js':'web-call.js','/web-call.css':'web-call.css','/tv':'tv.html','/tv.js':'tv.js','/tv.css':'tv.css','/': 'device.html' if self.server.device_auth or re.search(r'iPhone|iPad|iPod|Macintosh.*Mobile',self.headers.get('User-Agent',''),re.I) else 'index.html', '/index.html': 'index.html', '/mobile':'mobile.html','/mobile-app.js':'mobile-app.js','/boot.js':'boot.js','/task-board.js':'task-board.js','/discover.js':'discover.js','/quest':'aeris.html','/quest-assistant.js':'quest-assistant.js','/quest-hands.js':'quest-hands.js','/aeris':'iris.html','/iris':'iris.html','/aeris.js':'aeris.js','/aeris-assistant.js':'aeris-assistant.js','/aeris-xr.js':'aeris-xr.js','/aeris-pose.js':'aeris-pose.js','/aeris-holo.js':'aeris-holo.js','/vr-guide':'vr-guide.html','/video-editor':'video-editor.html','/video-editor.js':'video-editor.js','/video-renderer.js':'video-renderer.js','/companion':'call.html','/companion-actions.js':'companion-actions.js','/companion.js':'companion.js','/companion.css':'companion.css','/jarvis-orb.js':'jarvis-orb.js','/call':'call.html','/call-bridge.js':'call-bridge.js','/aeris-model.js':'aeris-model.js','/aeris-projects.js':'aeris-projects.js','/aeris-tracking.js':'aeris-tracking.js','/video-call.js':'video-call.js','/video-call.css':'video-call.css','/aeris-gestures.js':'aeris-gestures.js','/aeris-shell.css':'aeris-shell.css','/aeris-shell.js':'aeris-shell.js','/aeris-icon.svg':'aeris-icon.svg','/aeris-sw.js':'aeris-sw.js',
                       '/device-polish.css':'device-polish.css','/quick-help.js':'quick-help.js','/contacts-panel':'contacts-panel.html','/contacts-panel.js':'contacts-panel.js','/tablet':'device.html','/brands':'device.html','/device-app.js':'device-app.js','/contact-request.js':'contact-request.js','/device-desk.js':'device-desk.js','/device-business.js':'device-business.js','/hud-core.js':'hud-core.js','/device-ai.js':'device-ai.js','/device-store.js':'device-store.js','/device-style.css':'device-style.css','/manifest.webmanifest':'manifest.webmanifest','/app-icon.png':'app-icon.png','/style.css': 'style.css', '/app.js': 'app.js', '/pair.js':'pair.js', '/qr.js':'qr.js', '/extras.js':'extras.js', '/extras.css':'extras.css', '/world.geojson':'world.geojson', '/globe.js':'globe.js', '/office.js':'office.js','/office-3d.js':'office-3d.js', '/lowpoly-stage.js':'lowpoly-stage.js', '/artifacts.js':'artifacts.js', '/jarvis-voice.js':'jarvis-voice.js', '/voice-worker.js':'voice-worker.js', '/conversation.js':'conversation.js', '/mini-hub.js':'mini-hub.js', '/world-news.js':'world-news.js', '/astra.js':'astra.js', '/astra.css':'astra.css', '/astra-panel.html':'astra-panel.html', '/astra-panel.js':'astra-panel.js'}
             for name in ['three.module.min.js','GLTFLoader.js','OrbitControls.js','BufferGeometryUtils.js','RoomEnvironment.js','LICENSE','NOTICE.txt']:
                 static['/vendor/three/'+name]='vendor/three/'+name
@@ -717,6 +724,11 @@ class Handler(BaseHTTPRequestHandler):
                 if match[2]=='download':
                     data=app.code_room.archive(match[1],owner);self._headers(200,'application/zip',len(data));return self.wfile.write(data)
                 return self._json(app.code_room.action(match[1],owner,match[2]))
+            if method=='POST' and path in {'/api/workbench/jobs','/api/workbench/jobs/status','/api/workbench/jobs/cancel'}:
+                owner=self.client_address[0]+'|'+self.headers.get('Cookie','')
+                if path=='/api/workbench/jobs':return self._json(app.workbench.submit(body,owner),202)
+                if set(body)!={'id'}:raise ValueError('Bitte nur die 3D-Auftragskennung angeben.')
+                return self._json(app.workbench.cancel(body['id'],owner)if path.endswith('/cancel')else app.workbench.status(body['id'],owner))
             if method=='POST' and path in {'/api/workshop/jobs','/api/workshop/jobs/status','/api/workshop/jobs/cancel'}:
                 owner=self.client_address[0]+'|'+self.headers.get('Cookie','')
                 if path=='/api/workshop/jobs':return self._json(app.workshop.submit(body,owner),202)
@@ -841,8 +853,8 @@ class Handler(BaseHTTPRequestHandler):
                             if public_url(url[0]):return self._json({'reply':'Hier ist die Website, Sir. Tippe auf den Link.','proposals':[],'sources':[{'title':'Website','url':url[0]}]})
                         return self._json({'reply':'Desktop-Aufträge bitte in Jarvis direkt auf dem Mac starten. Website- und Film-Aufträge sowie Chat funktionieren hier auf dem Handy.','proposals':[]})
                 if body.get('mode') in {'jarvis','astra','aeris'}:
-                    with app.store.identity_context(body['mode']):return self._json(app.chat(text))
-                return self._json(app.chat(text))
+                    with app.store.identity_context(body['mode']):return self._json(app.chat(text,owner=self.client_address[0]+'|'+self.headers.get('Cookie','')))
+                return self._json(app.chat(text,owner=self.client_address[0]+'|'+self.headers.get('Cookie','')))
             if method == 'POST' and path == '/api/image':
                 encoded = body.get('image')
                 if not isinstance(encoded, str) or len(encoded) > 5_592_408:

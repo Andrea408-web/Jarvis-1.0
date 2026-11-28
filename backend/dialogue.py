@@ -1,5 +1,5 @@
 """Small deterministic missing-input state, separate from language-model history."""
-import threading,time
+import re,threading,time
 
 class Dialogue:
  def __init__(self):self.lock=threading.RLock();self.pending=None
@@ -15,6 +15,8 @@ class Dialogue:
  def answer(self,text):
   with self.lock:
    if not self.get():return None
+   if re.match(r'^(?:(?:andere|neue)\s+frage|(?:anderes|neues)\s+thema|vergiss\s+(?:bitte\s+)?(?:die|diese|deine)\s+rückfrage)(?=$|[\s:,.!?])',text.strip(),re.I):
+    self.clear();return None
    kind=self.pending['kind'];data=self.pending['data']
    if kind=='note':
     from .notes import request

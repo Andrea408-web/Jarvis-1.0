@@ -114,6 +114,7 @@ class Application:
 
     def status(self):
         result = self.settings()
+        result['chat_revision']='dialog-3'
         result['dialogue']=self.dialogue.get()
         result['system'] = snapshot(self.store.data_dir)
         result['capabilities'] = {
@@ -275,7 +276,7 @@ class Application:
                     proposals.append(self.actions.prepare(proposal['kind'], arguments))
                 except (KeyError, TypeError, ValueError):
                     result['reply'] += '\nEine ungültige Aktion wurde verworfen und nicht ausgeführt.'
-            return {'reply': result['reply'], 'proposals': proposals}
+            return {'reply': result['reply'], 'proposals': proposals, 'pending': self.dialogue.get()}
         finally:
             self.chat_lock.release()
 

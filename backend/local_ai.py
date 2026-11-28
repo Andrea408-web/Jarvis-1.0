@@ -21,10 +21,53 @@ def _empty_promise(reply):
     return bool(re.fullmatch(r'(?:sir[,! ]+|master[,! ]+|boss[,! ]+)?(?:natürlich[,! ]+)?(?:anfrage erfüllt|ich werde (?:deine|ihre) anfragen erfüllen)[.! ]*',reply.strip(),re.I) or re.search(r'ich hoffe.{0,30}(?:in der lage|fähig).{0,50}(?:antwort|anfrage|nachricht)',reply,re.I))
 
 
+
+def _concrete_question(text):
+    """A topic-free help request legitimately needs a question in return."""
+    value=text.strip().casefold().strip(' .!?')
+    value=re.sub(r'^(?:(?:hey|hallo|hi|guten tag)[, ]+)?(?:jarvis|astra|aeris|sir|master|boss)\b[, ]*', '', value)
+    value=re.sub(r'^(?:hallo|hi|hey|guten tag)\b[, ]*', '', value)
+    if not value:return False
+    vague_words=set('ja bitte mal doch mir du ich kannst könntest würdest kann können brauche benötige möchte will bitten helfen hilf hilfe unterstützung etwas was machen tun danke gerne natürlich'.split())
+    words=re.findall(r'[a-zäöüß]+',value)
+    if words and all(word in vague_words for word in words):return False
+    if re.fullmatch(r'(?:wie geht es dir|wie gehts|alles gut|ich verstehe (?:es|das) nicht|was meinst du)',value):return False
+    return bool(re.search(r'[a-zäöüß]{2,}',value))
+
+
+def _generic_help_reply(reply,text):
+    """Match only replies entirely composed of topic-free help boilerplate.
+
+    A useful explanation followed by a help question is deliberately preserved.
+    """
+    if not _concrete_question(text) or re.search(r'wiederhol|zitier|wörtlich|sage? (?:bitte )?genau|schreib\w* (?:bitte )?genau',text,re.I):return False
+    value=re.sub(r'\b(?:sir|master|boss)\b[,! ]*','',reply.strip(),flags=re.I)
+    clauses=[part.strip(' ,') for part in re.split(r'[.!?;\n]+',value) if part.strip(' ,')]
+    if not clauses or len(clauses)>4:return False
+    boilerplate=(
+        r'(?:(?:ja|klar|natürlich|gerne|gern|sicher|selbstverständlich)[, ]+)*'
+        r'(?:ich kann (?:dir|ihnen) (?:gerne? )?helfen|ich helfe (?:dir|ihnen)(?: gerne?)?|'
+        r'ich bin (?:hier|da),? um (?:dir|ihnen) zu helfen|'
+        r'wie kann ich (?:(?:dir|ihnen) )?(?:(?:weiter)?helfen|behilflich sein)|'
+        r'wobei (?:kann ich (?:dir|ihnen) helfen|brauchst du hilfe)|'
+        r'was (?:möchtest du wissen|kann ich für dich tun)|'
+        r'was ist deine frage|wie lautet deine frage|'
+        r'bitte (?:stelle|stell) (?:mir )?(?:eine|deine) frage)'
+    )
+    courtesy=r'(?:ja|klar|natürlich|gerne|gern|sicher|selbstverständlich)'
+    combined=r'(?:'+boilerplate+r')(?:\s+(?:'+boilerplate+r'))*'
+    return any(re.fullmatch(combined,part,re.I) for part in clauses) and all(re.fullmatch(combined,part,re.I) or re.fullmatch(courtesy,part,re.I) for part in clauses)
+
+
+def _needs_recovery(reply,text):
+    return _empty_promise(reply) or _broken_confirmation(reply) or _generic_help_reply(reply,text)
+
+
 def _clean_chat_history(history):
     clean=[];turn=[]
     def keep(entries):
-        return not any(e['role']=='assistant' and (_broken_confirmation(e['text']) or _empty_promise(e['text'])) or e['role']=='user' and _bare_confirmation(e['text']) for e in entries)
+        user_text=next((e['text'] for e in entries if e['role']=='user'),'')
+        return not any(e['role']=='assistant' and _needs_recovery(e['text'],user_text) or e['role']=='user' and _bare_confirmation(e['text']) for e in entries)
     for entry in history:
         if entry['role']=='user' and turn:
             if keep(turn):clean.extend(turn)
@@ -37,8 +80,10 @@ def _clean_chat_history(history):
 def _repair_chat_reply(reply,text,history,store):
     repeats=sum(e['role']=='assistant' and e['text'].strip().casefold()==reply.strip().casefold() for e in history)
     repeated_confirmation=repeats>=2 and re.search(r'bestätig|anfrage erfüllt',reply,re.I) and not re.search(r'wiederhol|zitiere|nochmal genau',text,re.I)
-    if not _broken_confirmation(reply) and not repeated_confirmation and not _empty_promise(reply):return reply
+    if not _needs_recovery(reply,text) and not repeated_confirmation:return reply
     address=store.settings().get('user_address') or 'Master'
+    if _generic_help_reply(reply,text):
+        return address+', die lokale KI hat auf deine konkrete Frage noch keine passende Antwort geliefert.'
     if re.search(r'was (?:kann|könnte|soll) ich (?:jetzt )?(?:machen|tun)',text,re.I):
         return address+', du könntest etwas Kreatives ausprobieren, kurz rausgehen oder einen Filmabend planen. Möchtest du etwas Entspanntes oder etwas Aktives machen?'
     return address+', auf deine aktuelle Frage habe ich noch keine passende Antwort. Sag mir bitte genauer, wobei du Hilfe möchtest. Dafür ist keine Bestätigung nötig.'
@@ -137,13 +182,16 @@ class LocalClient:
         if (result.get('done') is not True or not isinstance(reply, str) or not reply.strip()
                 or len(reply) > 24000 or message.get('tool_calls')):
             raise ProviderError('Das lokale Modell hat keine abgeschlossene Textantwort geliefert.', 502)
-        if conversation=='default' and (_empty_promise(reply) or _broken_confirmation(reply)):
+        if conversation=='default' and _needs_recovery(reply,text):
             # One local recovery attempt, with the current question and a short
             # instruction. Never recycle a broken turn or launch tools here.
             if self.store.memory_epoch()!=epoch:
                 raise ProviderError('Das Gespräch wurde inzwischen gelöscht.',409)
             address=self.store.settings().get('user_address') or 'Sir'
             user_name=self.store.settings().get('user_name') or 'unbekannt'
+            # Keep a small clean context for followups such as 'und warum?'.
+            followup=bool(re.search(r'\b(?:das|es|dazu|damit|davon|darauf|genauer|weiter|warum|wieso|anders|kürzer|länger)\b',text,re.I))
+            retry_context=[{'role':row['role'],'content':row['text'][:1200]} for row in history[-4:] if row['role'] in {'user','assistant'}] if followup else []
             recovery={**payload,'messages':[
                 {'role':'system','content':
                  'Du bist '+persona_name(self.store)+'. Antworte auf Deutsch direkt auf die Frage in 1–4 verständlichen Sätzen. '
@@ -151,7 +199,9 @@ class LocalClient:
                  'Verstehe eindeutige Versprecher aus dem Zusammenhang. Bei mehreren möglichen Bedeutungen frage kurz nach dem unklaren Wort. '
                  'Wenn ein nötiger Bezug fehlt, stelle eine konkrete Rückfrage. Bei lockeren Gesprächen darfst du trocken und freundlich witzig sein. '
                  'Du kannst hier nur antworten, keine Apps bedienen. Behaupte keine ausgeführten Aktionen. '
-                 'Keine Floskel wie Anfrage erfüllt oder ich hoffe du bist in der Lage. Erkläre stattdessen den angefragten Inhalt.'},
+                 'Beantworte den genannten Inhalt statt bloß Hilfe anzubieten oder die Frage erneut anzufordern. '
+                 'Keine Floskel wie Anfrage erfüllt oder ich hoffe du bist in der Lage.'},
+                *retry_context,
                 {'role':'user','content':text.strip()}]}
             recovered=self.transport('/api/chat',recovery)
             recovered_message=recovered.get('message')

@@ -45,3 +45,52 @@ body[data-device-app]:not([data-mode=astra]):not([data-mode=aeris]){--gold:#e8d5
 
 /* Explicit identities: yellow Jarvis, blue Astra, green Aeris. */
 body.mac-console:not(.astra-mode),body[data-device-app]:not([data-mode=astra]):not([data-mode=aeris]){--bg:#0c0a06;--panel:#15120c;--gold:#ffd65b;--accent:#ffd65b;--text:#f7f0d6;--muted:#b9af93;--line:#dfbc5026;--line-bright:#dfbc5055;background:radial-gradient(ellipse at 48% 42%,#e9b83e0b,transparent 62%),#0c0a06}body.mac-console:not(.astra-mode) .topbar,body.mac-console:not(.astra-mode) .nav-rail{background:#121009}body.mac-console:not(.astra-mode) details.telemetry-column .panel,body.mac-console:not(.astra-mode) .conversation-panel{background:linear-gradient(145deg,#ffd65b07,transparent 70%),#15120ce8}body.mac-console:not(.astra-mode) .core-svg{filter:sepia(.55) saturate(1.65) hue-rotate(-12deg)}body.mac-console:not(.astra-mode) #chat-form{background:#0c0a06;border-color:#d8b54f88}body.mac-console:not(.astra-mode) #chat-input{color:#f7f0d6}body.mac-console:not(.astra-mode) #entry-continue,body.mac-console:not(.astra-mode) #mic-button{background:#ffd65b;color:#201706}body.mac-console:not(.astra-mode) details.system-expand[open]{background:#ffd65b0a}body.mac-console:not(.astra-mode) .suggestion{background:#ffd65b05;border-color:#dfbc5044}body.mac-console:not(.astra-mode) .metric-label strong{color:#ffd65b}body.mac-console:not(.astra-mode) #cpu-line{stroke:#ffd65b}body[data-device-app][data-mode=jarvis]>header,body[data-device-app][data-mode=jarvis] .rail{background:#121009ee}body[data-device-app][data-mode=jarvis] .hero,body[data-device-app][data-mode=jarvis] #device-chat-form{background:#15120c;border-color:#dfbc5055}body[data-device-app][data-mode=aeris]{--gold:#7ee5ac;--accent:#7ee5ac;--edge:#62c68c44;background:#07110c}.jarvis-source-link{color:var(--gold,#ffd65b)}
+
+/* Jarvis-only finishing pass: keep the classic layout, carry warm gold into
+   the secondary controls as well. Astra and Aeris retain their own palettes. */
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]){
+ --lime:#efca70;--dim:#9c927b;--muted:#bcb09a;
+ --console-surface:#14120e;--console-control:#1d1911;
+ --console-edge:#e4b95e45;--console-soft:#e4b95e20;
+}
+body.mac-console:not(.astra-mode) .core-svg{filter:sepia(.65) saturate(1.9) hue-rotate(-25deg)}
+body.mac-console:not(.astra-mode) .page-heading h1{color:#f8efd9;text-shadow:0 2px 24px #e0b34d0b}
+body.mac-console:not(.astra-mode) :is(.eyebrow,.panel-heading){color:#d9c9a5}
+body.mac-console:not(.astra-mode) :is(.service-row small,.metric-detail,.chat-empty p,.privacy-note p,.audio-controls .voice-toggle){color:#b6a98f}
+body.mac-console:not(.astra-mode) .chat-mode{color:#a99a7a}
+body.mac-console:not(.astra-mode) .chat-compose{background:#15120ff2;border-top-color:var(--console-edge)}
+body.mac-console:not(.astra-mode) .compose-status{color:#b6a98f}
+body.mac-console:not(.astra-mode) #chat-form{border-color:#e4b95e59;box-shadow:inset 0 1px 5px #0003;transition:border-color .2s,box-shadow .2s}
+body.mac-console:not(.astra-mode) #chat-form:focus-within{border-color:#f0cb70b3;box-shadow:0 0 0 3px #e4b95e0c}
+body.mac-console:not(.astra-mode) #chat-input::placeholder{color:#a89a7f;opacity:1}
+body.mac-console:not(.astra-mode) .messages{gap:16px;scrollbar-color:#665132 transparent}
+body.mac-console:not(.astra-mode) .message{margin-bottom:0}
+body.mac-console:not(.astra-mode) .message.user .message-body{border-color:#d8ae5233;background:#c89a3210;color:#f2e6cc;border-radius:9px}
+body.mac-console:not(.astra-mode) .message.notice{border-left-color:#b68d46}
+body.mac-console:not(.astra-mode) .message-heading time{color:#a99a7d}
+body.mac-console:not(.astra-mode) .audio-module{background:linear-gradient(135deg,#e4b95e05,transparent),#14120e;border-radius:9px;border-color:var(--console-edge)}
+body.mac-console:not(.astra-mode) :is(.audio-controls,.system-footer){border-color:var(--console-soft)}
+body.mac-console:not(.astra-mode) .nav-button.active{background:#f0c65b0c;border-color:#e4b95e45}
+body.mac-console:not(.astra-mode) .quick-card{background:linear-gradient(130deg,#e4b95e06,transparent),#14120e;border-color:#d4aa4e2e}
+body.mac-console:not(.astra-mode) .quick-card:hover{background:#221c10;border-color:#e4b95e66}
+body.mac-console:not(.astra-mode) .quick-card :is(svg,.quick-arrow){color:#d4b36c}
+body.mac-console:not(.astra-mode) .quick-card div>span{color:#b6a98f}
+body.mac-console:not(.astra-mode) .jarvis-area-shortcuts>.phone-primary{border-color:#efd18b;background:#efca70;color:#251b0b}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) :is(.primary-button,.message-action){border-color:#e4b95e66;background:#eac367;color:#251b0b;border-radius:8px}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) .primary-button:hover{background:#ffdb85}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) .secondary-button{background:#1d1911;border-color:#e4b95e45;color:#edd8aa}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) #hud-settings>summary{color:#e2c98f;border-color:#e4b95e45;background:#e4b95e05}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) #hud-settings-content{background:#15120f;border-color:#e4b95e66;box-shadow:0 24px 65px #0009,inset 0 1px #fff0bd08}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) #hud-settings-content :is(small,label,#device-layout-switch>span){color:#c6b493}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) #hud-settings-content select{background:#0e0c09;border-color:#e4b95e45;color:#f7ecd2}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) #hud-settings-content #offline-ready{background:#211b10;color:#ddc58d;border-color:#e4b95e33}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) #hud-device-tools{border-top-color:#e4b95e26}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) #hud-device-tools>summary{color:#d8c297}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) #hud-settings :focus-visible{outline-color:#ffd77c}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) #jarvis-app-open{background:#e4b95e06;border-color:#e4b95e55;color:#efd6a0}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) :is(#jarvis-app-menu,#desktop-tools-host,#quick-bar:not(.quick-collapsed)){background:#17130e;border-color:#e4b95e45;color:#f2e6cc}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) #jarvis-discord{background:#15120f;border-color:#e4b95e55;color:#f2e6cc}
+body.mac-console .workspace-footer{flex-wrap:wrap;row-gap:8px}
+body.mac-console #chat-build{display:inline-block;margin-left:8px;font:8px var(--mono);letter-spacing:.04em;color:var(--gold)}
+:is(body.mac-console:not(.astra-mode),body[data-device-app][data-mode=jarvis]) #offline-ready button{background:#2b2315;border-color:#d9b26455;color:#eddaaf}
+body.mac-console:not(.astra-mode) .voice-clap-note{color:#b6a98f}

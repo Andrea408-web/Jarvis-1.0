@@ -39,3 +39,5 @@ Der Arbeitsmodus öffnet jetzt ausdrücklich in „Arbeiten“ mit sichtbarer Ei
 Der Einstieg ist nun sprachzentriert: „Mit Jarvis arbeiten“ öffnet zunächst den großen Kern ohne Formular und Einstiegskarte. Den Kern oder „Sprechen“ antippen, um die vorhandene Sprachfreigabe zu verwenden. Erst ein angenommener Auftrag zeigt die Arbeit mit kleinem Kern. Über „Tippen“ lässt sich bei Bedarf ein kleines Eingabefeld öffnen; nach dem Absenden wird es wieder geschlossen. Es gibt keine automatische Mikrofonfreigabe.
 
 Die Startanimation ist entfernt. Am Mac öffnet jetzt ein einzelner Klick auf den Energiekern direkt den sprachzentrierten Vollbild-Arbeitsmodus. Enter und Leertaste führen ebenso direkt dorthin. Die verbleibende Geräte-Statusansicht zeigt keine Startsequenz mehr.
+
+Der Browser-Vollbildwechsel wird nun vor dem Öffnen des Arbeitsdialogs angefordert; nach dessen Abschluss wird der Dialog in die oberste Ansicht gelegt. Bei fehlender Rückmeldung öffnet sich nach spätestens 1,5 Sekunden die fensterfüllende Arbeitsansicht. „Ohne Browser-Vollbild öffnen“ öffnet dieselbe Sprach-Arbeitsansicht ohne Browser-Vollbildwechsel.

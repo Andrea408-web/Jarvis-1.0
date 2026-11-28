@@ -9,3 +9,5 @@ body.mac-console .core-column{position:relative}#focus-launch{position:absolute;
 
 /* Voice-first: enter on the large core; show work only after a request. */
 #focus-mode #focus-welcome{display:none}#focus-mode #focus-form{display:none}#focus-mode.typing:not(.only-core) #focus-form{display:flex}#focus-mode:not(.has-work) .focus-mode-switch{visibility:hidden}#focus-core{cursor:pointer;outline-offset:-12px}#focus-mode #focus-type{font-size:11px;padding:8px 10px}
+
+#focus-window-launch{position:absolute;right:12px;top:73px;z-index:4;border:1px solid #d1b75633;border-radius:6px;padding:7px 10px;background:#111007e8;color:var(--gold,#ffd65b);font:10px system-ui;cursor:pointer}.focus-mode-label{position:absolute;left:5px;top:14px;font:9px monospace;letter-spacing:.1em;color:#d4c17d}#focus-mode.has-work .focus-mode-label{display:none}

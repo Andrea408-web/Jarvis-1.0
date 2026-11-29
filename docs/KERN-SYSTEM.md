@@ -110,3 +110,16 @@ Unzureichende Modellgeometrie ist ein Modellfehler und wird nicht mehr als fehle
 Websiteaufträge erscheinen direkt im Arbeitsmodus mit echtem Jobstatus, geschützter HTML-Vorschau und Download. Sie nutzen strukturierte lokale Ausgabe statt freien Textchat. Ungültige oder abgeschnittene Modellantworten werden nicht als fertige Website veröffentlicht. Die lokale Modellqualität bleibt entscheidend.
 
 Eine bewusst gewählte „Nur Kern“-Ansicht bleibt während des Auftrags erhalten. Sie zeigt den tatsächlichen Auftrag und Stand; „Antwort oder Ergebnis ansehen“ öffnet die ausführliche Ansicht. Animationen kennzeichnen Aktivität, keine simulierte Fertigstellung. Bei fehlgeschlagenem Bau-, Website- oder Netzwerkauftrag lassen sich Fehlerdetails ausdrücklich kopieren. Die Kopie enthält Fehlerart, Auftrag-ID, Schritt und Meldung, keine API-Schlüssel und kein vollständiges persönliches Profil; Jarvis versendet diese Kopie nicht.
+
+
+## Altes iPhone als Jarvis-Display
+
+Sage „Ich möchte mein altes iPhone als Jarvis-Display nutzen“ oder wähle unter Möglichkeiten „Altes iPhone als Display“. Der Planer unter /phone-display fragt zuerst nach Wunsch und Standort. Du kannst schreiben, einen Vorschlag wählen oder freiwillig die Browser-Spracherkennung nutzen. Eine neue KI wird dafür nicht geladen. Der Planer ist für den Mac oder ein neueres Gerät gedacht.
+
+Erst danach lassen sich Kamera oder Fotowahl starten. Zeige einen lesbaren Modellnamen bzw. eine A-Modellnummer aus Einstellungen → Allgemein → Info; durch Antippen der Modellnummer erscheint gegebenenfalls die A-Kennung. Apple Vision am Mac liest vorhandene Beschriftung. Ein Gehäusefoto allein bestätigt kein Modell. Ergebnisse müssen am Gerät geprüft werden; ohne Erkennung bleiben manuelle Angaben möglich. Der Scan schreibt weder Bild noch OCR-Rohtext in den Chat oder eine Projektdatei. Seriennummern und IMEIs gehören nicht in die Rückgabe.
+
+Die Anleitung berücksichtigt Wunsch und bekannte iOS-Version, benennt die bestehende Handykopplung („Handy verbinden“ am Mac), Safari → Teilen → Zum Home-Bildschirm und einen vorhandenen Ständer für das geschlossene Gerät. Es werden keine Gehäusemaße aus dem Foto erfunden. Für eine eigene Halterung müssen die echten Außenmaße und Kabelabstände gemessen werden.
+
+Die separate /display-Ansicht enthält nur einen animierten Kern, Uhr, Datum und Verbindungsstatus. Sie verwendet ES5, Canvas und XHR statt der Module der großen Oberfläche. Über /mobile ist der bestehende kompakte Textchat erreichbar; Sprache und Ton hängen vom Safari ab. Sehr alte iOS-Versionen können auch bei HTTPS und Kopplung Einschränkungen haben. Es gibt keine Zusage für jedes alte iPhone.
+
+„Display offline speichern“ speichert ausdrücklich nur die kleine Displayoberfläche mit einem eigenen Service Worker unter /display, wenn Browser und sichere Verbindung dies unterstützen. Vollständige Dateien werden vor einer Erfolgsmeldung geprüft. Kern und Uhr funktionieren dann beim erneuten Öffnen ohne Mac; KI und Thorsten bleiben serverabhängig. Die normale Jarvis-/Geräte-KI und deren gespeicherte Projekte werden nicht verändert. Tests prüfen echte Server-aus-Neuladung und kontrollierte OCR-Hinweise; ein echtes altes iPhone und die Apple-Vision-Erkennungsqualität wurden hier nicht getestet.

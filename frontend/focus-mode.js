@@ -52,6 +52,7 @@ function open({fullscreen=true}={}){if(!panel)create();if(active()||opening)retu
 document.addEventListener('fullscreenchange',()=>{if(active()&&!full()&&Date.now()-lastDownload>3000)panel.close();});addEventListener('pagehide',()=>{if(active())panel.close();});window.JarvisFocus={open,active,result,begin,error,workbenchActive:()=>!!workbenchSnapshot};
 window.JarvisWorkbenchRequest=raw=>{
  if(typeof raw!=='string')return false;
+ if(/^(?:öffne|zeige?|starte)(?: mir| bitte)?(?: das| die)? (?:3d[- ]?bauansicht|bauansicht|techniklabor|baulabor)[.!? ]*$/i.test(raw.trim()))return true;
  if(workbenchSnapshot?.state==='needs_details')return true;
  const t=raw.trim().replace(/^(?:(?:hey|hallo)\s+)?(?:jarvis|javis|travis|javascript|astra|aeris)[,: ]+/i,'').replace(/^(?:kannst|könntest|würdest) du\s+/i,'').replace(/^(?:(?:bitte|mir|mal|doch)\s+)+/i,'');
  if(/(?:\banleitung\b.*\b(?:bauen|basteln|tischlampe|lampe|leuchte|gehäuse|regal)\b|3\s*[- ]?d[- ]?(?:modell|anleitung|entwurf|studio)|bauanleitung|bauplan|bau[- ]?entwurf|konstruktions?[- ]?entwurf)/i.test(t))return true;
@@ -61,3 +62,14 @@ window.JarvisWorkbenchRequest=raw=>{
 };
 
 document.getElementById('focus-launch')?.addEventListener('click',()=>open());document.getElementById('focus-window-launch')?.addEventListener('click',()=>open({fullscreen:false}));
+
+// One entry point for the new build view, including links from Aeris and TV.
+window.JarvisBuildOpen=async(text='Öffne Bauansicht')=>{
+ await window.JarvisBridge?.ready;
+ if(!window.JarvisBridge?.sendMessage)throw Error('Jarvis ist noch nicht bereit. Bitte die Seite neu laden.');
+ open({fullscreen:false});return window.JarvisBridge.sendMessage(text||'Öffne Bauansicht');
+};
+if(new URLSearchParams(location.search).get('workbench')==='1'){
+ const start=()=>{const url=new URL(location.href),text=url.searchParams.get('build')||'Öffne Bauansicht';url.searchParams.delete('workbench');url.searchParams.delete('build');history.replaceState(null,'',url.pathname+url.search+url.hash);window.JarvisBuildOpen(text).catch(error=>window.JarvisBridge?.message('error',error.message));};
+ if(window.JarvisBridge)window.JarvisBridge.ready.then(start);else addEventListener('jarvis:ready',start,{once:true});
+}

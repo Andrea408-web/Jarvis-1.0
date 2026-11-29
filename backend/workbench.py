@@ -169,7 +169,36 @@ def guide(model,text):
 
 class Workbench:
     def __init__(self,app):
-        self.app=app;self.lock=threading.RLock();self.entries={};self.owners={}
+        self.app=app;self.lock=threading.RLock();self.entries={};self.owners={};self.open_offers={}
+
+    def offer_opening(self,reply,owner):
+        """Remember only a bounded UI-opening offer, never a device permission."""
+        if not isinstance(reply,str):return reply
+        question=re.search(r'(?:soll ich|möchtest du|willst du)[^?\n]{0,140}(?:techniklabor|baulabor|3d[- ]?bauansicht|bauansicht)[^?\n]{0,80}(?:öffnen|aufmachen)[^?\n]*\?',reply,re.I)
+        if not question:return reply
+        owner=_owner(owner)
+        with self.lock:
+            now=time.monotonic()
+            self.open_offers={key:expires for key,expires in self.open_offers.items() if expires>now}
+            if len(self.open_offers)>=24:self.open_offers.pop(next(iter(self.open_offers)))
+            self.open_offers[owner]=now+180
+        return reply[:question.start()]+'Soll ich die 3D-Bauansicht öffnen?'+reply[question.end():]
+
+    def opening(self,text,owner):
+        """Resolve explicit display requests and the owner's latest yes/no offer."""
+        owner=_owner(owner)
+        value=re.sub(r'\s+',' ',str(text).strip()).strip(' .!?').lower()
+        explicit=bool(re.fullmatch(r'(?:bitte )?(?:(?:öffne|öffnen|zeige?|starte|mach|mache) (?:mir |bitte )?(?:das |die |den )?)?(?:techniklabor|baulabor|3d[- ]?bauansicht|bauansicht)(?: bitte| öffnen| auf)?',value))
+        yes=bool(re.fullmatch(r'(?:ja(?: bitte| gerne| gern)?|gerne|gern|mach das|öffne es|öffne die bauansicht)',value))
+        no=bool(re.fullmatch(r'(?:nein(?: danke)?|nicht öffnen|lass es|lieber nicht)',value))
+        with self.lock:
+            offered=self.open_offers.pop(owner,0)>time.monotonic()
+            if offered and no:return {'reply':'Die Bauansicht bleibt geschlossen, Sir.','proposals':[],'pending':None}
+            if not explicit and not(offered and yes):return None
+            current=self.current(owner)
+            if current and current['state'] not in {'cancelled'}:snapshot=current
+            else:snapshot=self.submit({'text':'Ich will ein 3D-Modell'},owner)
+        return {'reply':'Die 3D-Bauansicht ist geöffnet, Sir. '+str(snapshot.get('message','')),'proposals':[],'pending':None,'view':'workbench','workbench':snapshot}
 
     def _prune(self):
         now=time.monotonic()
@@ -295,6 +324,7 @@ class Workbench:
 
     def clear(self):
         with self.lock:
+            self.open_offers.clear()
             for key,entry in list(self.entries.items()):
                 if 'local' in entry:continue
                 try:self.app.workshop.cancel(key,entry['owner'])

@@ -177,6 +177,8 @@ class Application:
             self.clear_chat();return {'reply':'Gesprächsverläufe, gemerkter Name und offene Rückfragen sind gelöscht.','proposals':[],'pending':None,'cleared':True}
         if re.fullmatch(r'(?:abbrechen|stopp?|vergiss das|neue aufgabe)[.! ]*',text,re.I) and self.dialogue.get():
             self.dialogue.clear();return {'reply':'Rückfrage abgebrochen. Was möchtest du als Nächstes machen?','proposals':[],'pending':None}
+        opening=self.workbench.opening(text,owner)
+        if opening:return opening
         if _bare_confirmation(text) and not self.dialogue.get():
             with self.desktop.lock:review=bool(self.desktop.plan and self.desktop.plan['state']=='review')
             with self.actions._lock:action=any(value[0]>time.time() for value in self.actions._pending.values())
@@ -292,7 +294,7 @@ class Application:
                     proposals.append(self.actions.prepare(proposal['kind'], arguments))
                 except (KeyError, TypeError, ValueError):
                     result['reply'] += '\nEine ungültige Aktion wurde verworfen und nicht ausgeführt.'
-            return {'reply': result['reply'], 'proposals': proposals, 'pending': self.dialogue.get()}
+            return {'reply': self.workbench.offer_opening(result['reply'],owner), 'proposals': proposals, 'pending': self.dialogue.get()}
         finally:
             self.chat_lock.release()
 

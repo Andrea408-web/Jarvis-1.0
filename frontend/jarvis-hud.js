@@ -12,7 +12,7 @@
 
   const apps=$('jarvis-app-open');if(apps&&apps.parentElement!==header)header.insertBefore(apps,settings);
   if(device){move('device-layout-switch',content);move('offline-ready',content);label('KI-Ausführung','engine-mode');move('engine-mode',content);label('Stimme prüfen','device-voice-retry');move('device-voice-retry',content);if($('quick-bar')){let tools=$('hud-device-tools');if(!tools){tools=document.createElement('details');tools.id='hud-device-tools';tools.innerHTML='<summary>Weitere Werkzeuge</summary>';content.append(tools);}move('quick-bar',tools);}}
-  else{move('jarvis-utility-row',content);for(const node of document.querySelectorAll('.audio-module .voice-clap-note'))content.append(node);const tools=$('desktop-tools-host');if(tools){const shortcuts=document.querySelector('.jarvis-area-shortcuts');if(shortcuts&&shortcuts.parentElement!==tools)tools.append(shortcuts);move('quick-bar',tools);}}
+  else{move('jarvis-utility-row',content);for(const node of document.querySelectorAll('.audio-module .voice-clap-note'))content.append(node);const tools=$('desktop-tools-host');if(tools){move('quick-bar',tools);}}
  }
  arrange();addEventListener('jarvis:apps-ready',arrange);addEventListener('jarvis:shell-ready',arrange);
  // Menus close after navigation without resetting any user preference.

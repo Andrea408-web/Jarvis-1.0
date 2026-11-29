@@ -115,3 +115,6 @@ body.mac-console:not(.astra-mode) .chat-empty p{font-size:12px;color:#b7a58a}
 body.mac-console:not(.astra-mode) .messages{padding:16px}
 @media(min-width:1001px){body.mac-console:not(.astra-mode) .dashboard{grid-template-columns:230px minmax(300px,1fr) 320px}body.mac-console:not(.astra-mode) .conversation-panel{height:clamp(500px,calc(100dvh - 255px),720px)}}
 @media(min-width:1001px) and (max-width:1150px){body.mac-console:not(.astra-mode) .dashboard{grid-template-columns:200px minmax(270px,1fr) 285px;gap:18px}}
+
+/* Use the gold palette directly; stacked hue rotations turned the normal SVG red. */
+body.mac-console:not(.astra-mode) .core-svg{filter:none}body.mac-console:not(.astra-mode) .core-svg .ring-line{stroke:#e8c56b}body.mac-console:not(.astra-mode) #orb stop:nth-child(3){stop-color:#f2d379}body.mac-console:not(.astra-mode) #orb stop:nth-child(4){stop-color:#b29248}body.mac-console:not(.astra-mode) #halo stop{stop-color:#e8c56b}

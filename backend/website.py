@@ -6,7 +6,7 @@ from pathlib import Path
 
 INSTRUCTION=('Erstelle einen konkreten Website-Entwurf für den Auftrag als JSON. Nur diese Struktur: '
  '{"title":"Seitentitel","intro":"Einleitung","sections":[{"title":"Überschrift","text":"Inhalt"}]}. '
- 'Kurzer prägnanter Titel, ein konkreter Einleitungssatz und genau drei Abschnitte mit je 1–2 kurzen Sätzen. Unternehmensseite: Angebot, Vorgehen, nächster Schritt. Portfolio: Arbeiten, Arbeitsweise, Profil. Produktseite: Idee, Nutzen, Details. Keine leeren Werbeversprechen. Kein HTML, JavaScript oder Markdown. Keine erfundenen Kontaktdaten, Zertifikate oder Kundenbewertungen.')
+ 'Verwende nur das angefragte Thema, keine Hobbys oder Interessen aus früheren Gesprächen. Konkrete Abschnitte mit Bezug zum tatsächlichen Angebot statt austauschbarer Überschriften. Kurzer prägnanter Titel, ein konkreter Einleitungssatz und genau drei Abschnitte mit je 1–2 kurzen Sätzen. Unternehmensseite: Angebot, Vorgehen, nächster Schritt. Portfolio: Arbeiten, Arbeitsweise, Profil. Produktseite: Idee, Nutzen, Details. Keine leeren Werbeversprechen. Kein HTML, JavaScript oder Markdown. Keine erfundenen Kontaktdaten, Zertifikate oder Kundenbewertungen.')
 
 def requested(text):
     from .request_language import normalize, negated_request
@@ -46,6 +46,11 @@ STYLE += r"""
 """
 
 
+
+STYLE += r"""
+.theme-dark{background:#10151e;color:#eef2f9;color-scheme:dark}.theme-dark .site-header,.theme-dark .section-heading,.theme-dark .content-card,.theme-dark .hero-summary,.theme-dark .site-footer{border-color:#b9cbe72a}.theme-dark .site-nav a,.theme-dark .intro,.theme-dark .hero-summary li,.theme-dark .content-card p,.theme-dark .section-heading a,.theme-dark .site-footer{color:#aebcd1}.theme-dark .hero-art{background:radial-gradient(ellipse at 20% 10%,#4069a326,transparent 65%),#1b2535}.theme-dark .art-caption{color:#aebcd1}.theme-dark .content-card,.theme-dark .content-card:first-child,.theme-dark .content-card:nth-child(3n+1){background:#1a2331}.theme-dark .content-card h3,.theme-dark .site-footer strong{color:#edf3ff}.theme-dark .hero-link{background:var(--accent);color:#10151e}.theme-dark .hero-link svg{stroke:#10151e}.theme-dark.purpose-portfolio .hero-link{background:transparent;color:var(--accent);border-color:var(--accent)}.theme-dark .brand-mark{box-shadow:6px -5px 0 -2px #edf3ff}.theme-dark .card-index{color:#b7c7df;border-color:#b7c7df3a}.theme-dark .draft-note{background:#263449;color:#dce7f7}
+"""
+
 def _purpose(task,title):
     subject=task+' '+title
     if re.search(r'portfolio|fotograf|designer|designstudio|atelier|künstler|illustrator|musiker|\bband\b',subject,re.I):return 'portfolio'
@@ -55,6 +60,8 @@ def _purpose(task,title):
 def _presentation(task, title):
     """Choose from original, fixed decorative assets; model output is never CSS."""
     subject=task+' '+title
+    if re.search(r'technik|software|\bapp\b|\bsaas\b|digital|computer|gaming|elektronik',subject,re.I):return ('#85b6ff','#dfe9fa','technology')
+    if re.search(r'karate|sport|fitness|training|verein',subject,re.I):return ('#c3e553','#e5edca','sport')
     if re.search(r'kaffee|café|cafe|bäck|bakery|restaurant|küche|essen',subject,re.I):
         return ('#cc7955','#ebd8c9','coffee')
     if _purpose(task,title)=='portfolio':
@@ -65,7 +72,11 @@ def _presentation(task, title):
 
 def _illustration(kind):
     # Decorative vectors are original local artwork, never a claimed product photo.
-    if kind=='coffee':
+    if kind=='technology':
+        drawing='<rect x="42" y="68" width="316" height="242" rx="18" fill="#151e31"/><rect x="56" y="83" width="288" height="211" rx="10" fill="#263449"/><circle cx="74" cy="101" r="4" fill="var(--accent)"/><path d="M89 101h47" stroke="#b9cbe7" stroke-width="3"/><rect x="76" y="130" width="248" height="72" rx="9" fill="var(--accent)"/><path d="M94 151h96m-96 17h64" stroke="#17233a" stroke-width="5"/><rect x="76" y="218" width="112" height="55" rx="8" fill="#3b4d68"/><rect x="202" y="218" width="122" height="55" rx="8" fill="#3b4d68"/><path d="M164 313l-10 22h92l-10-22" fill="#151e31"/>'
+    elif kind=='sport':
+        drawing='<circle cx="205" cy="105" r="24" fill="#26311b"/><path d="M192 143l-30 76 63 27 43 68M185 215l-70 85m83-146l64 39 42-45m-118 13l-65 29-37-40" fill="none" stroke="#26311b" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/><path d="M68 100a145 145 0 0 1 244-13M63 278a145 145 0 0 0 250 30" fill="none" stroke="var(--accent)" stroke-width="12"/><circle cx="311" cy="86" r="9" fill="var(--accent)"/>'
+    elif kind=='coffee':
         drawing='<ellipse cx="200" cy="294" rx="108" ry="22" fill="#252724" opacity=".09"/><ellipse cx="194" cy="270" rx="104" ry="25" fill="#fffcf7"/><path d="M249 168h29c35 0 38 56 3 62h-25" fill="none" stroke="#fffcf7" stroke-width="20"/><path d="M108 148h158v70c0 76-153 76-158 0z" fill="#fffcf7"/><ellipse cx="187" cy="149" rx="79" ry="22" fill="#d1b79d"/><ellipse cx="187" cy="149" rx="67" ry="15" fill="#5d4034"/><path d="M159 109c-22-24 22-29 2-55m38 55c-22-24 22-29 2-55" fill="none" stroke="#fffcf7" stroke-width="4" stroke-linecap="round"/><path d="M130 177v39c0 14 8 24 20 29" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'
     elif kind=='business':
         drawing='<ellipse cx="205" cy="313" rx="116" ry="20" fill="#252724" opacity=".08"/><path d="M104 163l92-53 104 59-91 54z" fill="#fffaf2"/><path d="M104 163v112l105 60V223z" fill="var(--accent)"/><path d="M209 223v112l91-54V169z" fill="#755f40"/><path d="M130 195l23 13v32l-23-13zm40 23l23 13v32l-23-13zm-40 37l23 13v32l-23-13z" fill="#fffaf2"/><path d="M231 227l42-25v49l-42 25z" fill="#ece4d5"/><path d="M198 79V53m-57 47l-17-18m144 28l20-20" stroke="#252724" stroke-width="2" stroke-linecap="round"/>'
@@ -80,6 +91,10 @@ def build(reply,task,path,progress):
     spec,basic=specification(reply,task);path=Path(path);blocks=[]
     accent,soft,kind=_presentation(task,spec['title'])
     purpose=_purpose(task,spec['title'])
+    dark=bool(re.search(r'\bdunk(?:el|l)\w*|\bschwarz\w*|dark|gaming|cyber',task,re.I))
+    colors=[(r'blau\w*','#85b6ff','#dfe9fa'),(r'grün\w*|gruen\w*','#a7ce78','#e2edda'),(r'orange\w*|gold\w*|gelb\w*','#edbb61','#f3e5cc'),(r'lila\w*|violett\w*','#ba9ff5','#e8def8')]
+    for pattern,a,b in colors:
+        if re.search(r'\b'+pattern,task,re.I):accent,soft=a,b;break
     eyebrow,cta,overview={'business':('UNTERNEHMEN & IDEE','Angebot entdecken','Was dich erwartet'),'portfolio':('ARBEITEN & PERSPEKTIVEN','Arbeiten ansehen','Ausgewählte Einblicke'),'product':('PRODUKT & KONZEPT','Details entdecken','Die Idee im Detail')}[purpose]
     escape=html.escape
     navigation=''.join('<a href="#section-'+str(i)+'">'+escape(section['title'])+'</a>' for i,section in enumerate(spec['sections']))
@@ -88,7 +103,7 @@ def build(reply,task,path,progress):
     note='<p class="draft-note">Einfacher Grundentwurf aus dem KI-Text.</p>' if basic else ''
     start=('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
            '<meta name="color-scheme" content="light"><title>'+escape(spec['title'])+'</title><style>'+STYLE+'</style></head>'
-           '<body class="purpose-'+purpose+'" style="--accent:'+accent+';--soft:'+soft+'"><div class="page"><header class="site-header">'
+           '<body class="purpose-'+purpose+(' theme-dark' if dark else '')+'" style="--accent:'+accent+';--soft:'+soft+'"><div class="page"><header class="site-header">'
            '<a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">'+escape(spec['title'])+'</span></a>'
            '<nav class="site-nav" aria-label="Seitenabschnitte">'+navigation+'</nav></header><main id="top">'
            '<section class="hero" aria-labelledby="site-title"><div class="hero-copy"><p class="eyebrow">'+badge+'</p>'

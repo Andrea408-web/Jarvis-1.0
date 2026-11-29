@@ -29,7 +29,7 @@ def design_schema(part_limit=6,lighting=None,complex_design=False,form=None):
         if shapes==['extrude']:properties.update(holes=array(outline,0,4),smooth={'type':'boolean'})
         variants.append(obj(properties,required+list(extra)))
     reserved=int(lighting is True)+int(bool(form))
-    parts=array({'anyOf':variants},0 if reserved else 1,max(0,part_limit-reserved))
+    parts=array({'anyOf':variants},max(0,(3 if complex_design else 1)-reserved),max(0,part_limit-reserved))
     properties={}
     if form:
         forms=copy.deepcopy(variants)
@@ -46,6 +46,6 @@ def design_schema(part_limit=6,lighting=None,complex_design=False,form=None):
         for variant in emitters:variant['properties']['material']={'const':'light'}
         properties['lighting']={'anyOf':emitters}
     concept=obj({'systems':array(obj({'name':text(80),'function':text(260)}),2,6),'workflow':array(text(300),1,6),'unresolved':array(text(300),1,6)})
-    design=obj({**properties,'title':text(90),'parts':parts,'steps':array(text(300),1,6),'features':array(text(240),1,4),'explanation':text(700),'concept':concept},(['form']if form else[])+(['lighting']if lighting is True else[])+['title','parts','steps','features']+(['concept']if complex_design else[]))
+    design=obj({**properties,'title':text(90),'parts':parts,'steps':array(text(400),1,8 if complex_design else 6),'features':array(text(240),1,4),'explanation':text(700),'concept':concept,'tools':array(text(150),1,6)},(['form']if form else[])+(['lighting']if lighting is True else[])+['title','parts','steps','features']+(['concept']if complex_design else[]))
     questions=obj({'questions':array(text(240),1,3)})
     return {'anyOf':[design,questions]}

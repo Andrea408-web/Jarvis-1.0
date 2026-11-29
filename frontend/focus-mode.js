@@ -52,8 +52,9 @@ function open({fullscreen=true}={}){if(!panel)create();if(active()||opening)retu
 document.addEventListener('fullscreenchange',()=>{if(active()&&!full()&&Date.now()-lastDownload>3000)panel.close();});addEventListener('pagehide',()=>{if(active())panel.close();});window.JarvisFocus={open,active,result,begin,error,workbenchActive:()=>!!workbenchSnapshot};
 window.JarvisWorkbenchRequest=raw=>{
  if(typeof raw!=='string')return false;
+ if(workbenchSnapshot?.state==='needs_details')return true;
  const t=raw.trim().replace(/^(?:(?:hey|hallo)\s+)?(?:jarvis|javis|travis|javascript|astra|aeris)[,: ]+/i,'').replace(/^(?:kannst|könntest|würdest) du\s+/i,'').replace(/^(?:(?:bitte|mir|mal|doch)\s+)+/i,'');
- if(/(?:3\s*[- ]?d[- ]?(?:modell|anleitung|entwurf|studio)|bauanleitung|bauplan|bau[- ]?entwurf|konstruktions?[- ]?entwurf)/i.test(t))return true;
+ if(/(?:\banleitung\b.*\b(?:bauen|basteln|tischlampe|lampe|leuchte|gehäuse|regal)\b|3\s*[- ]?d[- ]?(?:modell|anleitung|entwurf|studio)|bauanleitung|bauplan|bau[- ]?entwurf|konstruktions?[- ]?entwurf)/i.test(t))return true;
  if(/^(?:bau\w*|entwirf|entwerf\w*|modellier\w*)\b/i.test(t)&&!/\b(?:website|webseite|homepage|roblox|blender)\b/i.test(t))return true;
  if(/\b(?:led[- ]?)?(?:tischlampe|lampe|leuchte|regal|halter(?:ung)?|gehäuse|brille|roboterarm|werkzeugablage|schreibtisch|stuhl|box|spielzeug)\b/i.test(t)&&(/^(?:mach\w*|erstell\w*|zeichn\w*|plane)\b/i.test(t)||/\b(?:bauen|basteln|entwerfen|konstruieren)\b/i.test(t)))return true;
  return !!workbenchSnapshot&&/^(?:(?:bitte|kannst du)\s+)?(?:mach|mache|ändere|verändere|ersetze|entferne|füge|ergänze|vergrößere|verkleinere|entwurf stoppen|3d auftrag abbrechen|wie baue|erklär|lies|zeige).*(?:das|es|modell|entwurf|bauteil|anleitung|runder|größer|kleiner|höher|breiter|dünner|dicker|länger|kürzer|schritt|material|led)/i.test(t);

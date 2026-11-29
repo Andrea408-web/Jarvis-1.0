@@ -198,3 +198,65 @@ class SemanticAdequacyTests(unittest.TestCase):
   self.model.return_value=json.dumps(self.box_fixture('Testkörper'))
   result=self.start('Erstelle nur ein einfaches Testmodell')
   self.assertEqual(result['state'],'ready',result)
+
+class BuildClarificationTests(unittest.TestCase):
+ setUp=WorkbenchTests.setUp
+ tearDown=WorkbenchTests.tearDown
+ wait=WorkbenchTests.wait
+ start=WorkbenchTests.start
+
+ def lamp(self):
+  return {'title':'Kleine LED-Tischlampe','parts':[
+   {'name':'Holzsockel','shape':'cylinder','size':[80,15,80],'position':[0,7.5,0],'material':'wood'},
+   {'name':'LED-Modul','shape':'cylinder','size':[60,4,60],'position':[0,100,0],'material':'light'}],
+   'steps':['Zuerst ein unbetriebenes Pappmodell mit den vorhandenen Komponenten vergleichen.'],'features':['Lichtquelle und Sockel sind getrennt dargestellt.']}
+
+ def test_bare_lamp_asks_before_generation_and_keeps_spoken_details(self):
+  self.model.return_value=json.dumps(self.lamp())
+  first=self.start('Ich will eine Mini-Tischlampe bauen')
+  self.assertEqual(first['state'],'needs_details');self.assertEqual(first['stage'],'clarifying')
+  self.assertIn('LEDs',first['message']);self.model.assert_not_called()
+  self.assertTrue(self.bench.handles('20 cm hoch, aus Holz und mit LEDs','owner-a'))
+  done=self.start('20 cm hoch, aus Holz und mit LEDs')
+  self.assertEqual(done['state'],'ready',done);self.model.assert_called_once()
+  prompt=self.model.call_args.args[1][-1]['content']
+  self.assertIn('Mini-Tischlampe bauen',prompt);self.assertIn('20 cm hoch',prompt)
+  self.assertTrue(done['guide']['steps']);self.assertEqual(len(done['parts']),2)
+
+ def test_subject_free_3d_request_does_not_invent_from_hobbies(self):
+  first=self.start('Ich will ein 3D-Modell')
+  self.assertEqual(first['state'],'needs_details');self.assertIn('Gegenstand',first['message'])
+  self.model.assert_not_called()
+  for unrelated in ['Ich mag Essen, Schlafen und Karate','Ich heiße Maxine','Mach mir eine Website','Erzähl einen Witz','Andere Frage: Wie geht es dir?']:
+   self.assertFalse(self.bench.handles(unrelated,'owner-a'),unrelated)
+  second=self.start('Eine Tischlampe')
+  self.assertEqual(second['state'],'needs_details');self.assertIn('LEDs',second['message']);self.model.assert_not_called()
+  self.model.return_value=json.dumps(self.lamp())
+  done=self.start('Mit LEDs, aus Holz, etwa 20 cm hoch')
+  self.assertEqual(done['state'],'ready',done)
+  prompt=self.model.call_args.args[1][-1]['content']
+  self.assertIn('Tischlampe',prompt);self.assertNotIn('Karate',prompt)
+
+ def test_instruction_phrasings_are_build_intent_but_unrelated_howtos_are_not(self):
+  for text in ['Gib mir eine Anleitung, ich will eine Mini-Tischlampe bauen','Gib mir eine Anleitung für eine Mini-Tischlampe','Anleitung für eine Tischlampe bitte','Wie kann ich eine Tischlampe bauen?','Ich möchte einen drehbaren Kabelhalter bauen']:
+   self.assertTrue(requested(text),text)
+  for text in ['Gib mir eine Anleitung zum Schachspielen','Wie kann ich besser schlafen?','Gib mir Tipps für Karate','Ich mag Essen und Schlafen']:
+   self.assertFalse(requested(text),text)
+
+ def test_local_questions_are_scoped_idempotent_cancellable_and_clearable(self):
+  body={'text':'Ich will eine Tischlampe bauen','id':'c'*32}
+  first=self.bench.submit(body,'owner-a')
+  self.assertEqual(self.bench.submit(body,'owner-a'),first)
+  self.assertEqual(self.bench.current('owner-a'),first)
+  with self.assertRaises(ValueError):self.bench.status(first['id'],'owner-b')
+  with self.assertRaises(ValueError):self.bench.cancel(first['id'],'owner-b')
+  self.assertEqual(self.bench.cancel(first['id'],'owner-a')['state'],'cancelled')
+  self.bench.clear();self.assertIsNone(self.bench.current('owner-a'));self.model.assert_not_called()
+
+ def test_directive_detail_answer_does_not_replace_original_goal(self):
+  first=self.start('Ich will eine Mini-Tischlampe bauen');self.assertEqual(first['state'],'needs_details')
+  self.model.return_value=json.dumps(self.lamp())
+  done=self.start('Mach die Tischlampe aus Holz mit LEDs und 20 cm hoch')
+  self.assertEqual(done['state'],'ready',done)
+  prompt=self.model.call_args.args[1][-1]['content']
+  self.assertIn('Mini-Tischlampe bauen',prompt);self.assertIn('Zusätzliche Angaben',prompt)

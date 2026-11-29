@@ -63,7 +63,7 @@ class LlamaCppClient(LocalClient):
         # The actual model is the local GGUF loaded by llama-server. Never use
         # an HF URL, automatic model fetch, tools, or a cloud fallback here.
         result = self.endpoint_transport('/v1/chat/completions', {
-            'messages': payload['messages'], 'stream': False, 'max_tokens': 512, 'temperature': 0.35,
+            'messages': payload['messages'], 'stream': False, 'max_tokens': min(1200,max(512,payload.get('options',{}).get('num_predict',512))), 'temperature': 0.35,
         })
         try:
             choice = result['choices'][0]

@@ -100,3 +100,14 @@ class WebsiteTests(unittest.TestCase):
      self.assertNotIn('M249 168h29',data)  # Coffee illustration is reserved for a matching topic.
      self.assertNotIn('<script',data);self.assertNotIn('onclick=',data)
    self.assertEqual(len(set(outputs)),3)
+
+
+class WebsiteThemesTests(unittest.TestCase):
+ def test_requested_dark_blue_software_theme_and_sports_are_distinct(self):
+  spec=json.dumps({'title':'Nordlicht','intro':'Software nach Maß.','sections':[{'title':'Das Produkt','text':'Ein lokaler Entwurf.'}]})
+  with tempfile.TemporaryDirectory() as folder:
+   path=Path(folder)/'index.html';build(spec,'Erstelle eine dunkle blaue Website für meine Software',path,lambda _:None);page=path.read_text()
+   self.assertIn('<body class="purpose-product theme-dark"',page);self.assertIn('--accent:#85b6ff',page);self.assertIn('width="316" height="242"',page)
+   build(spec,'Erstelle eine Website für meinen Karateverein',path,lambda _:None);sports=path.read_text()
+   self.assertIn('--accent:#c3e553',sports);self.assertIn('stroke-linejoin="round"',sports)
+   self.assertNotEqual(page,sports)

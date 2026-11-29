@@ -30,3 +30,30 @@ class FreeWorkshopTests(unittest.TestCase):
   finally:self.app.chat_lock.release()
  def test_finish_and_shape_are_distinct_in_recipes(self):
   lamp=design({'spec':DEFAULT,'request':'Ich will eine runde Tischlampe aus schwarzem Holz','automatic':True});panel=design({'spec':DEFAULT,'request':'Ich will ein Leuchtpaneel aus Holz','automatic':True});self.assertNotEqual([p['shape']for p in lamp['parts']],[p['shape']for p in panel['parts']]);self.assertEqual(lamp['spec']['finish'],'black');self.assertIn('schwarz',' '.join(lamp['steps']))
+
+ def test_complex_display_keeps_small_generated_fastener_tools_and_part_specific_steps(self):
+  from backend.workshop_requirements import complex_goal
+  self.assertTrue(complex_goal('Ich möchte ein Display zum Selberbauen'))
+  self.assertFalse(complex_goal('Ein passendes fertiges Optik-Display-Modul'))
+  self.assertFalse(complex_goal('Baue eine VR-Brillenfassung\nZusätzliche Angaben: Ein fertiges Optik-Display-Modul'))
+  raw=copy.deepcopy(RAW);raw.update(title='Display-Prototyp',tools=['Schraubendreher passend zur ausgewählten Schraube','Messschieber'],concept={'systems':[{'name':'Display und Halter','function':'Zeigt das separat zu wählende Anzeigemodul und seinen mechanischen Halt.'},{'name':'Versorgung','function':'Modul und Verbindung werden erst nach Datenblatt gewählt.'}],'workflow':['Abmessungen des realen Displaymoduls mit dem Modell vergleichen.'],'unresolved':['Welches Displaymodul und welche Versorgung werden verwendet?']})
+  raw['parts'][0].update(name='Display-Platzhalter',shape='box',size=[120,70,4],position=[0,110,0],material='plastic')
+  raw['parts'].append({'name':'Schraubenkopf als Größenstudie','shape':'cylinder','size':[3,'0.5',3],'position':[10,176,0],'material':'metal'})
+  raw['steps']=['Das Displaymodul mit dem Display-Platzhalter vergleichen; Montagebohrungen erst aus dessen Datenblatt übernehmen.','Rundfuß am Sockel positionieren. Die konkrete Befestigung passend zum tatsächlichen Material prüfen.']
+  self.model.return_value=json.dumps(raw)
+  data=design({'spec':DEFAULT,'request':'Ich möchte ein Display zum Selberbauen','free_design':True},self.app)
+  self.assertEqual(data['parts'][-1]['size'],[3,.5,3]);self.assertEqual(data['tools'],raw['tools']);self.assertIn(raw['steps'][1],data['steps'])
+  contract=self.model.call_args.kwargs['structured']['anyOf'][0]
+  self.assertEqual(contract['properties']['parts']['maxItems'],12);self.assertEqual(contract['properties']['parts']['minItems'],3)
+  self.assertEqual(contract['properties']['steps']['maxItems'],8)
+  self.assertEqual(self.model.call_count,1)
+  data2=design({'spec':data['spec'],'request':'kleiner','previous':data},self.app)
+  self.assertEqual(data2['tools'],raw['tools']);self.assertEqual(self.model.call_count,1)
+ def test_tool_data_remains_bounded_and_complex_placeholder_is_not_accepted(self):
+  raw=copy.deepcopy(RAW);raw['tools']=['Werkzeug']*7
+  with self.assertRaisesRegex(ValueError,'Werkzeugliste'):assembly(raw)
+  raw=copy.deepcopy(RAW);raw['parts']=raw['parts'][:1]
+  raw['concept']={'systems':[{'name':'Form','function':'Nicht ausgearbeitet'},{'name':'Funktion','function':'Nicht ausgearbeitet'}],'workflow':['Ungeklärt'],'unresolved':['Auslegen']}
+  self.model.return_value=json.dumps(raw)
+  with self.assertRaisesRegex(ValueError,'getrennte Baugruppen'):design({'spec':DEFAULT,'request':'Komplexes mechanisches Gerät','free_design':True},self.app)
+  self.assertEqual(self.model.call_count,2);self.assertFalse(self.app.chat_lock.locked())

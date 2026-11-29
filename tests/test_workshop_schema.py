@@ -21,3 +21,11 @@ class WorkshopSchemaTests(unittest.TestCase):
   data=copy.deepcopy(RAW);data['parts']=data['parts']*3
   self.validator.validate(data)
   with self.assertRaises(ValidationError):Draft202012Validator(design_schema(4)).validate(data)
+
+ def test_complex_contract_requires_separate_parts_and_accepts_named_tools(self):
+  from tests.workshop_complex_fixture import ARM
+  raw=copy.deepcopy(ARM);raw['tools']=['Messschieber','Schraubendreher nach gewähltem Verbindungsmittel']
+  validator=Draft202012Validator(design_schema(12,complex_design=True))
+  validator.validate(raw)
+  raw['parts']=raw['parts'][:1]
+  with self.assertRaises(ValidationError):validator.validate(raw)

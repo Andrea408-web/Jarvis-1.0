@@ -19,6 +19,9 @@ class WorkbenchHTTPTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as folder:
    app=Application(folder);app.store.update_settings({'ai_provider':'llamacpp'})
    app.code_room._generate=Mock(return_value=json.dumps(raw))
+   from backend.personal_profile import EMPTY
+   app.personal_profile.save({**EMPTY,'interests':'Karate, Essen und Schlafen'},app.personal_profile.read()['expected'])
+   app.llamacpp.chat=Mock(side_effect=AssertionError('Bauwunsch wurde in normalen Textchat umgeleitet'))
    server=JarvisServer(('127.0.0.1',0),app);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
    def post(path,body,cookie='session-a',token=True):
     headers={'Content-Type':'application/json','Cookie':cookie}
@@ -29,7 +32,11 @@ class WorkbenchHTTPTests(unittest.TestCase):
     except urllib.error.HTTPError as e:
      with e:return e.code,json.load(e)
    try:
-    code,data=post('/api/chat',{'text':'Mach mir eine LED-Tischlampe'})
+    code,data=post('/api/chat',{'text':'Ich will ein 3D-Modell'})
+    self.assertEqual(code,200,data);self.assertEqual(data['workbench']['state'],'needs_details');app.code_room._generate.assert_not_called()
+    code,data=post('/api/chat',{'text':'Ich will eine Tischlampe bauen'})
+    self.assertEqual(code,200,data);self.assertEqual(data['workbench']['state'],'needs_details');app.code_room._generate.assert_not_called()
+    code,data=post('/api/chat',{'text':'Mini, 20 cm hoch, aus Holz mit LEDs und rundem Sockel'})
     self.assertEqual(code,200,data);self.assertEqual(data['view'],'workbench');key=data['workbench']['id']
     deadline=time.monotonic()+5
     while time.monotonic()<deadline:
@@ -44,5 +51,7 @@ class WorkbenchHTTPTests(unittest.TestCase):
     self.assertEqual(post('/api/chat',{'text':'Chat löschen'})[0],200)
     self.assertEqual(post('/api/workbench/jobs/status',{'id':key})[0],400)
     app.code_room._generate.assert_called_once()
+    messages=app.code_room._generate.call_args.args[1]
+    self.assertIn('Tischlampe',messages[-1]['content']);self.assertNotIn('Karate',json.dumps(messages));app.llamacpp.chat.assert_not_called()
    finally:
     app.workbench.clear();app.workshop.stop();app.office.stop();app.desktop.stop();server.shutdown();server.server_close();thread.join(2)

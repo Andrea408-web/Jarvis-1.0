@@ -3,6 +3,8 @@ import copy,math,re
 
 def complex_goal(request,previous=None):
     if re.search(r'komplex|mechanik|robot|greifer|gelenk|servo|motor|automati|antrieb|sensor|steuerung|beweglich|mechanisch|baugruppen|mehrteilig|modular|klappbar|faltbar|kugelbahn|wasserbehälter',request,re.I):return True
+    goal=request.split('\nZusätzliche Angaben:',1)[0].split('\nModellierungsanforderung:',1)[0]
+    if re.search(r'display|monitor|touchscreen|elektronik|mikrocontroller|platine|schaltkreis',goal,re.I)and re.search(r'bau|entw|erstell|konstru|plane',goal,re.I):return True
     return bool(previous and previous.get('concept')and not re.search(r'^(?:baue?|entwirf|erstell|plane|ich (?:will|möchte))\b',request,re.I))
 
 def unpack_lighting(raw,lighting):

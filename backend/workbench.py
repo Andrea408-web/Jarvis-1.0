@@ -22,17 +22,41 @@ def requested(text, has_current=False):
         appearance=bool(re.search(r'wie (?:in )?blender|blender[- ]?(?:optik|stil|ansicht)',value,re.I))
         app_command=bool(re.search(r'(?:öffne|starte|bediene|in)\s+(?:bitte\s+)?blender',value,re.I)) and not re.search(r'wie in blender',value,re.I)
         if not appearance or app_command:return False
-    action=bool(re.match(r'^(?:mach\w*|erstell\w*|entwirf|entwerf\w*|bau\w*|modellier\w*|zeichn\w*|zeig\w*|plane|ich (?:will|möchte|brauche))\b',value,re.I))
+    action=bool(re.match(r'^(?:gib|gib mir|ich hätte gern|mach\w*|erstell\w*|entwirf|entwerf\w*|bau\w*|modellier\w*|zeichn\w*|zeig\w*|plane|ich (?:will|möchte|brauche))\b',value,re.I))
     explicit=bool(re.search(r'3\s*[- ]?d\b|bauanleitung|bauplan|bauentwurf|prototyp|konstruktions(?:plan|entwurf)',value,re.I))
     physical=bool(re.match(r'^(?:entwirf|entwerf\w*|bau\w*|modellier\w*)\b',value,re.I))
     collaborative=bool(re.match(r'^(?:lass uns|können wir|wollen wir)\b',value,re.I) and re.search(r'\b(?:bauen|basteln|entwerfen|konstruieren)\b',value,re.I))
     objects=bool(re.search(r'\b(?:led[- ]?)?(?:tischlampe|lampe|leuchte|regal|halter(?:ung)?|gehäuse|brille|roboterarm|werkzeugablage|schreibtisch|stuhl|box|spielzeug)\b',value,re.I))
     making=bool(re.match(r'^(?:mach\w*|erstell\w*|zeichn\w*|plane)\b',value,re.I))
-    wish_build=bool(action and objects and re.search(r'\b(?:bauen|basteln|entwerfen|konstruieren)\b',value,re.I))
-    if action and (explicit or physical or making and objects) or collaborative or wish_build:return True
+    wish_build=bool(action and re.search(r'\b(?:bauen|basteln|entwerfen|konstruieren)\b',value,re.I))
+    instruction=bool(re.search(r'\banleitung\b',value,re.I) and (objects or re.search(r'\b(?:bauen|basteln|konstruieren)\b',value,re.I)))
+    guide_request=bool(re.match(r'^(?:anleitung|bauanleitung|bauplan|wie kann ich)\b',value,re.I) and (objects or re.search(r'\b(?:bauen|basteln|konstruieren)\b',value,re.I)))
+    if action and (explicit or physical or instruction or making and objects) or collaborative or wish_build or guide_request:return True
     # Interpret changes only when this owner has an actual model. General
     # discussion remains a conversation rather than starting an unsolicited job.
     return bool(has_current and re.match(r'^(?:mach\w*|änder\w*|veränder\w*|überarbeit\w*|gestalt\w*|verwende|benutze|ergänz\w*|entfern\w*|füge|(?:bitte )?(?:kleiner|größer|runder|breiter|höher|tiefer)|mit\s+(?:leds?|beleuchtung|holz|metall|kunststoff))\b',value,re.I))
+
+
+def _clarification_questions(text):
+    """Clarify an unspecified goal locally before spending a generation call."""
+    from .request_language import normalize
+    value=normalize(text)
+    generic_pattern=r'(?:ich (?:will|möchte|brauche)|mach\w*|erstell\w*|entwirf|zeig\w*|gib)\s+(?:(?:mir|bitte|mal|ein|eine|einen|das|einfach|nur|gern|gerne)\s+)*(?:3\s*[- ]?d[- ]?modell|modell|bauanleitung|bauplan)[.!? ]*'
+    generic=re.fullmatch(generic_pattern,value,re.I)
+    generic_initial=re.fullmatch(generic_pattern,value.split('\nZusätzliche Angaben:',1)[0],re.I)
+    if generic:
+        return ['Was möchtest du als 3D-Modell bauen, und wofür soll es verwendet werden? Nenne den Gegenstand und ungefähr seine Größe.']
+    lamp=bool(re.search(r'\b(?:mini[- ]?)?(?:tischlampe|lampe|leuchte)\b',value,re.I))
+    configured=bool(re.search(r'led|usb|akku|batterie|holz|metall|kunststoff|papier|rund|gebogen|bogen|schwenk|\d\s*(?:mm|cm|meter)\b',value,re.I) or not generic_initial and re.search(r'3\s*[- ]?d',value,re.I))
+    if lamp and not configured:
+        return ['Wie soll die Lampe aussehen und ungefähr wie groß werden? Möchtest du LEDs verwenden, und welches Material hast du dafür?']
+    return []
+
+
+def _detail_reply(text):
+    from .request_language import normalize
+    value=normalize(text)
+    return bool(re.match(r'^(?:mit|aus|etwa|ungefähr|ca\.?|ja|nein|sie|es|die soll|das soll|ich habe|ich hätte|ich möchte sie|ich will sie|(?:mach\w*|erstell\w*|bau\w*) (?:sie|es|die |das ))\b',value,re.I))
 
 
 def cancel_requested(text):
@@ -165,7 +189,11 @@ class Workbench:
         if not current:return False
         if requested(text,has_current=bool(self.owners.get(owner,{}).get('model'))):return True
         if current['state']=='needs_details':
-            return isinstance(text,str) and bool(text.strip()) and not re.match(r'^(?:wie|warum|wieso|wer|wann|wo|was|öffne|starte|schreib|suche|wechsel|wechsle)\b',text.strip(),re.I)
+            if not isinstance(text,str) or not text.strip():return False
+            from .request_language import normalize
+            value=normalize(text)
+            if re.search(r'\b(?:website|webseite|homepage|roblox|video|film|musik|radio|schach|notiz)\b',value,re.I):return False
+            return not re.match(r'^(?:wie|warum|wieso|wer|wann|wo|was|öffne|starte|schreib\w*|suche|wechsel\w*|erzähle?|spiel\w*|andere frage|neues thema|ich (?:heiße|heisse|mag|liebe)|mein name|meine hobbys)\b',value,re.I)
         return False
 
     def submit(self,body,owner):
@@ -184,10 +212,15 @@ class Workbench:
             if key in self.entries:return self.status(key,owner)
             previous=self.current(owner)
             if previous and previous['state']=='running':raise ValueError('Dein 3D-Auftrag läuft noch. Warte auf das Ergebnis oder stoppe ihn zuerst.')
-            if previous and previous['state']=='needs_details' and not requested(text):
+            if previous and previous['state']=='needs_details' and (not requested(text) or _detail_reply(text)):
                 text=self.entries[previous['id']]['text']+'\nZusätzliche Angaben: '+text
                 if len(text)>2400:raise ValueError('Bauwunsch und zusätzliche Angaben sind zu lang. Bitte kürzer zusammenfassen.')
             stored=self.owners.get(owner,{}).get('model')
+            questions=_clarification_questions(text)
+            if questions:
+                self.entries[key]={'owner':owner,'text':text,'updated':time.monotonic(),'local':{'id':key,'state':'needs_details','stage':'clarifying','message':'Bevor ich den Entwurf starte, Sir: '+questions[0],'questions':questions}}
+                self.owners[owner]={'id':key,'model':copy.deepcopy(stored)}
+                return self.status(key,owner)
             references_current=bool(re.search(r'\b(?:es|bisher\w*|bestehend\w*|nochmal|erneut|alternativ\w*|weiter|daraus|daran)\b|\b(?:den|das|diesen|dieses|meinen|mein)\s+(?:entwurf|modell)|neue(?:n|r)? (?:entwurf|variante)',text,re.I))
             new_goal=requested(text) and not references_current
             previous_model=None if new_goal else stored
@@ -216,6 +249,8 @@ class Workbench:
         with self.lock:
             entry=self.entries.get(key)
             if not entry or entry['owner']!=owner:raise ValueError('Dieser 3D-Auftrag ist für diese Sitzung nicht verfügbar.')
+            if 'local' in entry:
+                entry['updated']=time.monotonic();return copy.deepcopy(entry['local'])
             return self._snapshot(self.app.workshop.status(key,owner),entry)
 
     def cancel(self,key,owner):
@@ -224,6 +259,8 @@ class Workbench:
         with self.lock:
             entry=self.entries.get(key)
             if not entry or entry['owner']!=owner:raise ValueError('Dieser 3D-Auftrag ist für diese Sitzung nicht verfügbar.')
+            if 'local' in entry:
+                entry['local']={'id':key,'state':'cancelled','stage':'cancelled','message':'Der offene Bauwunsch wurde abgebrochen.'};return copy.deepcopy(entry['local'])
             return self._snapshot(self.app.workshop.cancel(key,owner),entry)
 
     def _snapshot(self,job,entry):
@@ -259,6 +296,7 @@ class Workbench:
     def clear(self):
         with self.lock:
             for key,entry in list(self.entries.items()):
+                if 'local' in entry:continue
                 try:self.app.workshop.cancel(key,entry['owner'])
                 except ValueError:pass
             self.entries.clear();self.owners.clear()

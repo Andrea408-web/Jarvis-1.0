@@ -173,9 +173,10 @@ class LocalClient:
                 break
             remaining -= len(item['text'])
             messages.append({'role': item['role'], 'content': item['text']})
-        instruction=local_instruction(self.store) if conversation=='default' else persona_instruction(self.store)
+        agent_job=conversation.startswith('agent_')
+        instruction=('Du bearbeitest einen einzelnen lokalen Auftrag. Folge der Aufgabe und ihrem Ausgabeformat in der letzten Nachricht. Keine persönlichen Profile, Hobbys oder alten Chat-Themen als Aufgabeninhalt verwenden. Keine erledigten Aktionen erfinden.' if agent_job else local_instruction(self.store) if conversation=='default' else persona_instruction(self.store))
         payload = {'model': model, 'messages': [{'role': 'system', 'content': instruction}, *reversed(messages), {'role': 'user', 'content': text.strip()}],
-                   'stream': False, 'options': {'num_ctx': 4096, 'num_predict': 512}, 'keep_alive': '5m'}
+                   'stream': False, 'options': {'num_ctx': 4096, 'num_predict': 1200 if agent_job else 512}, 'keep_alive': '5m'}
         result = self.transport('/api/chat', payload)
         message = result.get('message')
         reply = message.get('content') if isinstance(message, dict) else None

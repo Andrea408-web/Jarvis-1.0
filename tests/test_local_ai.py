@@ -83,3 +83,18 @@ class LocalAITests(unittest.TestCase):
             server.shutdown();server.server_close();thread.join()
 
 if __name__=='__main__':unittest.main()
+
+
+class AgentIsolationTests(unittest.TestCase):
+    def test_profile_is_not_injected_into_independent_build_job(self):
+        from backend.personal_profile import EMPTY,PersonalProfile
+        with tempfile.TemporaryDirectory() as folder:
+            store=Store(folder);store.update_settings({'ai_provider':'ollama'})
+            memory=PersonalProfile(store);memory.save({**EMPTY,'interests':'Karate, Essen und Schlafen'},memory.read()['expected'])
+            transport=Mock(return_value={'done':True,'message':{'content':'Ein konkreter Websiteentwurf.'}})
+            LocalClient(store,transport).chat('Erstelle eine Website für eine Tischlampen-Werkstatt.',conversation='agent_test')
+            payload=transport.call_args.args[1]
+            self.assertNotIn('Karate',json.dumps(payload['messages']))
+            self.assertIn('Tischlampen',payload['messages'][-1]['content'])
+            self.assertEqual(payload['options']['num_predict'],1200)
+            self.assertIn('Karate',__import__('backend.persona',fromlist=['local_instruction']).local_instruction(store))

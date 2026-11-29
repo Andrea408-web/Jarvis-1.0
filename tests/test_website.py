@@ -12,7 +12,7 @@ class WebsiteTests(unittest.TestCase):
  def test_plain_request_creates_real_job_and_file_without_model_success_claim(self):
   with tempfile.TemporaryDirectory() as folder:
    app=Application(folder);app.store.update_settings({'ai_provider':'llamacpp'})
-   app.llamacpp.chat=lambda *a,**k:{'reply':json.dumps({'title':'Mein Radladen','intro':'Willkommen','sections':[{'title':'Service','text':'Reparaturen nach Absprache.'}]})}
+   app.code_room._generate=lambda *a,**k:json.dumps({'title':'Mein Radladen','intro':'Willkommen','sections':[{'title':'Service','text':'Reparaturen nach Absprache.'}]})
    try:
     app.chat('Erstelle eine Notiz')
     result=app.chat('Erstelle mir eine Website für meinen Radladen');self.assertEqual(result['artifact'],'website')
@@ -77,7 +77,7 @@ class WebsiteTests(unittest.TestCase):
   self.assertTrue(requested('mach mal eine Test-Website'))
   with tempfile.TemporaryDirectory() as folder:
    app=Application(folder);app.store.update_settings({'ai_provider':'llamacpp'})
-   app.llamacpp.chat=lambda *a,**k:{'reply':json.dumps({'title':'Testprojekt','intro':'Eine konkrete Testseite.','sections':[{'title':'Los geht es','text':'Dieser Inhalt stammt aus der kontrollierten Modellantwort.'}]})}
+   app.code_room._generate=lambda *a,**k:json.dumps({'title':'Testprojekt','intro':'Eine konkrete Testseite.','sections':[{'title':'Los geht es','text':'Dieser Inhalt stammt aus der kontrollierten Modellantwort.'}]})
    try:
     result=app.chat('mach mal eine Test-Website');self.assertEqual(result['artifact'],'website')
     deadline=time.monotonic()+4
@@ -111,3 +111,55 @@ class WebsiteThemesTests(unittest.TestCase):
    build(spec,'Erstelle eine Website für meinen Karateverein',path,lambda _:None);sports=path.read_text()
    self.assertIn('--accent:#c3e553',sports);self.assertIn('stroke-linejoin="round"',sports)
    self.assertNotEqual(page,sports)
+
+class StructuredWebsiteJobsTests(unittest.TestCase):
+ def wait(self,app):
+  deadline=time.monotonic()+4
+  while time.monotonic()<deadline:
+   job=app.office.snapshot()['jobs'][0]
+   if job['status'] not in {'running','queued'}:return job
+   time.sleep(.01)
+  self.fail('Controlled website job did not finish')
+
+ def test_actual_runtime_contract_uses_schema_and_keeps_personal_profile_out(self):
+  from unittest.mock import Mock
+  from backend.personal_profile import EMPTY
+  spec={'title':'Meine Werkstatt','intro':'Ein lokaler Entwurf.','sections':[{'title':'Angebot','text':'Arbeit nach deinen Vorgaben.'},{'title':'Vorgehen','text':'Gemeinsam einen Entwurf prüfen.'},{'title':'Nächster Schritt','text':'Ein Beispielprojekt besprechen.'}]}
+  with tempfile.TemporaryDirectory() as folder:
+   app=Application(folder);app.store.update_settings({'ai_provider':'llamacpp'})
+   app.personal_profile.save({**EMPTY,'interests':'Karate und Schlafen'},app.personal_profile.read()['expected'])
+   app.llamacpp.endpoint_transport=Mock(return_value={'choices':[{'finish_reason':'stop','message':{'content':json.dumps(spec)}}]})
+   app.llamacpp.chat=Mock(side_effect=AssertionError('Website must not use free chat'))
+   try:
+    result=app.chat('Ich hätte gerne eine Website für meine Werkstatt');job=self.wait(app)
+    self.assertEqual(job['status'],'completed',job);self.assertEqual(job['artifact'],'website')
+    payload=app.llamacpp.endpoint_transport.call_args.args[1]
+    self.assertEqual(payload['response_format']['type'],'json_schema');self.assertEqual(payload['max_tokens'],1400)
+    self.assertNotIn('Karate',json.dumps(payload['messages']));self.assertIn('Werkstatt',payload['messages'][-1]['content'])
+    output=app.office.site(result['job_id']).decode();self.assertIn('Meine Werkstatt',output);self.assertNotIn('BASISENTWURF',output)
+    app.llamacpp.chat.assert_not_called()
+   finally:app.office.stop()
+
+ def test_truncated_runtime_reply_fails_without_publishing_partial_json_as_website(self):
+  from unittest.mock import Mock
+  with tempfile.TemporaryDirectory() as folder:
+   app=Application(folder);app.store.update_settings({'ai_provider':'llamacpp'})
+   app.llamacpp.endpoint_transport=Mock(return_value={'choices':[{'finish_reason':'length','message':{'content':'{"title":"Unfertig"'}}]})
+   try:
+    result=app.chat('Erstelle eine Website für meine Werkstatt');job=self.wait(app)
+    self.assertEqual(job['status'],'failed',job);self.assertIn('nicht vollständig',job['result']);self.assertEqual(job['artifact'],'')
+    self.assertFalse((app.office.asset_dir/(result['job_id']+'.html')).exists())
+    with self.assertRaises(ValueError):app.office.site(result['job_id'])
+   finally:app.office.stop()
+
+ def test_natural_website_wish_routes_but_explanations_and_negations_do_not(self):
+  for task in ['Ich möchte eine Website für meinen Verein','Ich will eine Homepage mit meinen Projekten','Ich brauche eine eigene Webseite']:
+   self.assertTrue(requested(task),task)
+  for task in ['Ich will eine Website verstehen','Wie baue ich eine Website?','Ich möchte keine Website bauen']:
+   self.assertFalse(requested(task),task)
+
+ def test_malformed_json_is_an_error_rather_than_a_prose_fallback(self):
+  with tempfile.TemporaryDirectory() as folder:
+   path=Path(folder)/'site.html'
+   with self.assertRaisesRegex(ValueError,'unvollständige Website-Struktur'):build('{"title":"Nur halb','Website',path,lambda _:None)
+   self.assertFalse(path.exists())

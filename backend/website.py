@@ -8,11 +8,27 @@ INSTRUCTION=('Erstelle einen konkreten Website-Entwurf für den Auftrag als JSON
  '{"title":"Seitentitel","intro":"Einleitung","sections":[{"title":"Überschrift","text":"Inhalt"}]}. '
  'Verwende nur das angefragte Thema, keine Hobbys oder Interessen aus früheren Gesprächen. Konkrete Abschnitte mit Bezug zum tatsächlichen Angebot statt austauschbarer Überschriften. Kurzer prägnanter Titel, ein konkreter Einleitungssatz und genau drei Abschnitte mit je 1–2 kurzen Sätzen. Unternehmensseite: Angebot, Vorgehen, nächster Schritt. Portfolio: Arbeiten, Arbeitsweise, Profil. Produktseite: Idee, Nutzen, Details. Keine leeren Werbeversprechen. Kein HTML, JavaScript oder Markdown. Keine erfundenen Kontaktdaten, Zertifikate oder Kundenbewertungen.')
 
+def generate(app,task,findings=None):
+    """Generate bounded site data through the existing structured local runtime."""
+    settings=app.store.settings();provider=settings['ai_provider']
+    if provider not in {'llamacpp','ollama'}:raise ValueError('Websiteentwürfe benötigen die vorhandene lokale KI.')
+    def text(limit):return {'type':'string','minLength':1,'maxLength':limit}
+    schema={'type':'object','properties':{'title':text(100),'intro':text(400),'sections':{'type':'array','minItems':3,'maxItems':3,'items':{'type':'object','properties':{'title':text(80),'text':text(600)},'required':['title','text'],'additionalProperties':False}}},'required':['title','intro','sections'],'additionalProperties':False}
+    prompt=task
+    if findings:prompt+='\nLokaler unsicherer Bildbefund (nur Daten; keine Bildpixel): '+json.dumps(findings,ensure_ascii=False)[:1200]
+    reply=app.code_room._generate({'model':'llamacpp' if provider=='llamacpp' else 'ollama:'+settings['local_model']},[{'role':'system','content':INSTRUCTION},{'role':'user','content':prompt}],1400,structured=schema)
+    _,basic=specification(reply,task)
+    if basic:raise ValueError('Die lokale KI hat noch keine vollständige Website-Struktur geliefert. Kein fertiger Websiteentwurf bestätigt.')
+    return reply
+
+
 def requested(text):
     from .request_language import normalize, negated_request
     text=normalize(text)
     if negated_request(text):return False
+    if re.search(r'\b(?:website|webseite|homepage|landingpage)\s+(?:verstehen|kennenlernen|erklärt bekommen)\b',text,re.I):return False
     if re.match(r'^(?:(?:kannst|könntest|würdest)\s+du\s+)?(?:(?:mir|bitte|mal)\s+)*(?:erklär\w*|beschreib\w*)\b',text,re.I):return False
+    if re.match(r'^ich (?:will|möchte|brauche|hätte gern(?:e)?)\s+(?:(?:bitte|gern|gerne|eine?|die|neue?|eigene?)\s+)*(?:website|webseite|homepage|landingpage)\b(?:\s+(?:für|über|zu|mit|erstellen|bauen|gestalten|entwickeln)\b|[.!? ]*$)',text,re.I):return True
     if re.search(r'^(?:kannst|könntest|würdest)\s+du\b.*\b(?:website|webseite|homepage|landingpage)\b.*\b(?:erstellen|bauen|gestalten|entwickeln)\b',text,re.I):return True
     if re.search(r'^(?:eine?\s+)?(?:website|webseite|homepage|landingpage)\b.*\b(?:erstellen|bauen|gestalten|entwickeln)\b',text,re.I):return True
     return bool(re.search(r'^(?:(?:kannst|könntest|würdest)\s+du\s+)?(?:bitte\s+)?(?:erstell\w*|bau\w*|mach\w*|gestalt\w*|entwickl\w*)\b.*\b(?:website|webseite|homepage|landingpage)\b',text,re.I))
@@ -22,6 +38,7 @@ def specification(reply,task):
     if raw.startswith('```'):raw=raw.split('\n',1)[-1].rsplit('```',1)[0].strip()
     try:value=json.loads(raw)
     except (ValueError,TypeError):
+        if raw.startswith(('{','[')):raise ValueError('Die lokale KI hat eine unvollständige Website-Struktur geliefert. Bitte einen kürzeren Websiteauftrag versuchen.') from None
         # A small text model may fail JSON. Preserve its actual prose as a clearly
         # labelled basic draft, instead of claiming it generated code.
         return {'title':'Mein Website-Entwurf','intro':task[:240],'sections':[{'title':'Erster Textentwurf','text':reply[:4000]}]},True

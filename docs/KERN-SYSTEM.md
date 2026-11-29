@@ -101,3 +101,12 @@ Browserprüfungen prüfen das tatsächliche Angebot mit gesprochenem Ja, automat
 Einzelne Antworten wie „Tischlampe“, „Am Tisch“ oder „Schraubendreher“ ergänzen den aktuellen Bauwunsch. Die nächste Generierung erhält den ursprünglichen Wunsch und die tatsächliche Frage mit deiner Antwort. Bereits beantwortete lokale oder Modellfragen starten nicht wieder dieselbe Rückfragephase. Frageoptionen werden als Gesprächskontext behandelt; ihre bloße Erwähnung ist kein Wunsch nach LEDs, Kamera oder einem bestimmten Material.
 
 Unzureichende Modellgeometrie ist ein Modellfehler und wird nicht mehr als fehlende Nutzerangabe mit einer neuen Frage nach dem bereits genannten Gegenstand ausgegeben. Wiederholt das Modell eine exakt bereits beantwortete Frage, meldet Jarvis das statt eine Endlosschleife zu beginnen. Ein vorheriger gültiger Entwurf bleibt erhalten. Das gilt allgemein für Baugegenstände; es wurde mit einer Leuchte, einem Kabelhalter und einem Werkzeugständer geprüft. Die Browser-/HTTP-Tests verwenden kontrollierte Modellantworten und belegen Dialog, Anzeige und Datenfluss, keine universelle Verständnisleistung der kleinen lokalen KI.
+
+
+## Möglichkeiten auswählen und Ergebnisse ansehen
+
+„Jarvis, was kann ich machen?“ oder „Was kannst du alles?“ öffnet eine kompakte Auswahl ohne Modellaufruf und ohne einen Auftrag anzulegen. Bauen, Website, öffentliche Recherche, Musik und Sprachnachrichten führen in die vorhandenen Werkzeuge. Bei Website und Recherche wird zuerst das Thema eingegeben. Die Erklärungen beschreiben den Ablauf; es werden keine angeblich aufgenommenen Demonstrationsvideos gezeigt. Auf Geräten ohne Mac wird der Bau-/Websiteweg nicht als lokal verfügbar ausgegeben.
+
+Websiteaufträge erscheinen direkt im Arbeitsmodus mit echtem Jobstatus, geschützter HTML-Vorschau und Download. Sie nutzen strukturierte lokale Ausgabe statt freien Textchat. Ungültige oder abgeschnittene Modellantworten werden nicht als fertige Website veröffentlicht. Die lokale Modellqualität bleibt entscheidend.
+
+Eine bewusst gewählte „Nur Kern“-Ansicht bleibt während des Auftrags erhalten. Sie zeigt den tatsächlichen Auftrag und Stand; „Antwort oder Ergebnis ansehen“ öffnet die ausführliche Ansicht. Animationen kennzeichnen Aktivität, keine simulierte Fertigstellung. Bei fehlgeschlagenem Bau-, Website- oder Netzwerkauftrag lassen sich Fehlerdetails ausdrücklich kopieren. Die Kopie enthält Fehlerart, Auftrag-ID, Schritt und Meldung, keine API-Schlüssel und kein vollständiges persönliches Profil; Jarvis versendet diese Kopie nicht.

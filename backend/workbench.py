@@ -83,7 +83,7 @@ def _validate_subject(model,text):
 
 
 def _source_brief(text):
-    return str(text).split('\nModellierungsanforderung:',1)[0]
+    return str(text).split('\nModellierungsanforderung:',1)[0].split('\nBeantwortete Rückfragen:',1)[0]
 
 
 def _simple_body_requested(text):
@@ -107,24 +107,30 @@ def _adequacy_questions(model,text):
     """Reject clear semantic nonanswers, without pretending to judge all CAD."""
     source=_source_brief(text)+' '+_source_brief(model.get('brief',''))
     parts=model.get('parts',[])
-    if not parts:return ['Welche sichtbaren Bestandteile soll der Gegenstand besitzen?']
+    if not parts:return ['Die Modellantwort enthält keine sichtbaren Bauteile für den gewünschten Gegenstand.']
     questions=[]
     lamp=_lamp_needed(source)
     if len(parts)==1 and parts[0].get('shape')=='box' and (lamp or not _simple_body_requested(source)):
-        questions.append('Der Entwurf besteht nur aus einem Quader und beschreibt deinen Gegenstand noch nicht. Welche Form und wichtigsten Bestandteile sollen erkennbar sein?')
+        questions.append('Die Modellantwort besteht nur aus einem Quader und bildet den gewünschten Gegenstand noch nicht ab.')
     if lamp:
         emitters=[p for p in parts if p.get('material')=='light']
         supports=[p for p in parts if p.get('material')!='light' and re.search(r'sockel|fuß|fuss|arm|halter|fassung|stütz|gehäuse|gehaeuse|schirm|bogen|träger|traeger|befestig|aufhäng|wandplatte|grundplatte',str(p.get('name','')),re.I)]
         if not emitters or not supports:
-            questions.append('Für die Lampe fehlen getrennte erkennbare Lichtquelle und tragende Teile. Soll es zum Beispiel eine Tisch-, Wand- oder Pendelleuchte werden?')
+            questions.append('Die Modellantwort enthält noch keine getrennte Lichtquelle und tragenden Teile für die gewünschte Lampe.')
     geometry={(p.get('shape'),tuple(p.get('size',[])),tuple(p.get('position',[])),tuple(p.get('rotation',[0,0,0]))) for p in parts}
     if len(parts)>1 and len(geometry)==1:
-        questions.append('Alle Teile liegen als dieselbe Geometrie übereinander. Wie sollen die Teile räumlich zueinander angeordnet sein?')
+        questions.append('Die Modellantwort legt alle Teile als dieselbe Geometrie übereinander statt eine nachvollziehbare Baugruppe zu liefern.')
     return questions[:3]
 
 
-def _generation_brief(text,previous):
+def _question_key(text):
+    return ' '.join(re.findall(r'\w+',str(text).casefold()))
+
+
+def _generation_brief(text,previous,clarifications=()):
     source=text+' '+_source_brief((previous or {}).get('brief',''))
+    answered='\n'.join('Frage: '+('; '.join(turn['questions']))[:300]+'\nAntwort: '+turn['answer'][:300] for turn in clarifications[-3:])
+    if answered and len(text)+len(answered)+30<=2400:text+='\nBeantwortete Rückfragen:\n'+answered
     if _simple_body_requested(source) and not _lamp_needed(source):return text
     requirements=('\nModellierungsanforderung: Stelle die zum konkreten Gegenstand gehörenden Bestandteile getrennt, sinnvoll benannt und räumlich nachvollziehbar dar. '
                   'Wähle Geometrie und sichtbare Details passend zur gewünschten Funktion. Ein unbestimmter Platzhalter stellt den Gegenstand noch nicht dar. '
@@ -241,13 +247,21 @@ class Workbench:
             if key in self.entries:return self.status(key,owner)
             previous=self.current(owner)
             if previous and previous['state']=='running':raise ValueError('Dein 3D-Auftrag läuft noch. Warte auf das Ergebnis oder stoppe ihn zuerst.')
+            clarifications=[];answered_model_question=False
             if previous and previous['state']=='needs_details' and (not requested(text) or _detail_reply(text)):
-                text=self.entries[previous['id']]['text']+'\nZusätzliche Angaben: '+text
+                prior=self.entries[previous['id']]
+                clarifications=copy.deepcopy(prior.get('clarifications',[]))
+                questions=[str(question) for question in previous.get('questions',[]) if str(question).strip()]
+                if questions:clarifications.append({'questions':questions,'answer':text})
+                clarifications=clarifications[-6:]
+                answered_model_question='local' not in prior
+                text=prior['text']+'\nZusätzliche Angaben: '+text
                 if len(text)>2400:raise ValueError('Bauwunsch und zusätzliche Angaben sind zu lang. Bitte kürzer zusammenfassen.')
             stored=self.owners.get(owner,{}).get('model')
-            questions=_clarification_questions(text)
+            answered_keys={_question_key(question) for turn in clarifications for question in turn['questions']}
+            questions=[] if answered_model_question else [question for question in _clarification_questions(text) if _question_key(question) not in answered_keys]
             if questions:
-                self.entries[key]={'owner':owner,'text':text,'updated':time.monotonic(),'local':{'id':key,'state':'needs_details','stage':'clarifying','message':'Bevor ich den Entwurf starte, Sir: '+questions[0],'questions':questions}}
+                self.entries[key]={'owner':owner,'text':text,'updated':time.monotonic(),'clarifications':clarifications,'local':{'id':key,'state':'needs_details','stage':'clarifying','message':'Bevor ich den Entwurf starte, Sir: '+questions[0],'questions':questions}}
                 self.owners[owner]={'id':key,'model':copy.deepcopy(stored)}
                 return self.status(key,owner)
             references_current=bool(re.search(r'\b(?:es|bisher\w*|bestehend\w*|nochmal|erneut|alternativ\w*|weiter|daraus|daran)\b|\b(?:den|das|diesen|dieses|meinen|mein)\s+(?:entwurf|modell)|neue(?:n|r)? (?:entwurf|variante)',text,re.I))
@@ -255,10 +269,10 @@ class Workbench:
             previous_model=None if new_goal else stored
             from .workshop import DEFAULT
             spec=copy.deepcopy(previous_model['spec'] if previous_model else {**DEFAULT,'template':'custom','material':'plastic','thickness':3,'variant':'classic','finish':'unspecified'})
-            request={'spec':spec,'request':_generation_brief(text,previous_model),'automatic':True,'free_design':True}
+            request={'spec':spec,'request':_generation_brief(text,previous_model,clarifications),'automatic':True,'free_design':True}
             if previous_model:request['previous']=copy.deepcopy(previous_model)
             job=self.app.workshop.submit({'id':key,'request':request},owner)
-            now=time.monotonic();self.entries[key]={'owner':owner,'text':text,'updated':now}
+            now=time.monotonic();self.entries[key]={'owner':owner,'text':text,'updated':now,'clarifications':clarifications}
             self.owners[owner]={'id':key,'model':copy.deepcopy(stored)}
             return self._snapshot(job,self.entries[key])
 
@@ -300,7 +314,13 @@ class Workbench:
         if state=='ready':
             model=job.get('result')
             if not isinstance(model,dict):return {**out,'state':'error','message':'Der 3D-Auftrag lieferte keinen verwendbaren Entwurf.'}
-            if model.get('needs_details'):return {**out,'state':'needs_details','questions':copy.deepcopy(model.get('questions',[])),'message':'Für den Entwurf fehlen noch Angaben.'}
+            if model.get('needs_details'):
+                answered={_question_key(question) for turn in entry.get('clarifications',[]) for question in turn['questions']}
+                questions=[question for question in model.get('questions',[]) if _question_key(question) not in answered]
+                if questions:return {**out,'state':'needs_details','questions':copy.deepcopy(questions),'message':questions[0]}
+                retained=self.owners.get(entry['owner'],{}).get('model')
+                return {**out,'state':'error','message':'Die lokale KI hat eine bereits beantwortete Frage wiederholt. Deine bisherigen Angaben sind übernommen; es liegt noch kein passender neuer Entwurf vor.','reason':'repeated_question','previous_retained':bool(retained),**({'previous_model':copy.deepcopy(retained),'previous_guide':guide(retained,str(retained.get('brief') or entry['text']))}if retained else{})}
+
             model=copy.deepcopy(model)
             if isinstance(model.get('brief'),str):model['brief']=_source_brief(model['brief'])
             try:_validate_subject(model,entry['text'])
@@ -310,8 +330,8 @@ class Workbench:
             questions=_adequacy_questions(model,entry['text'])
             if questions:
                 retained=self.owners.get(entry['owner'],{}).get('model')
-                return {**out,'state':'needs_details','message':'Die Modellantwort bildet deinen Gegenstand noch nicht ausreichend ab. Es wurde kein passender neuer Entwurf bestätigt.',
-                        'questions':questions,'previous_retained':bool(retained),
+                return {**out,'state':'error','reason':'inadequate_model','message':'Die lokale KI hat deinen Bauwunsch noch nicht ausreichend modelliert. '+ ' '.join(questions),
+                        'diagnostics':questions,'previous_retained':bool(retained),
                         **({'previous_model':copy.deepcopy(retained),'previous_guide':guide(retained,str(retained.get('brief') or entry['text']))} if retained else{})}
             owner=self.owners.get(entry['owner'])
             if owner and owner['id']==job['id']:owner['model']=copy.deepcopy(model)

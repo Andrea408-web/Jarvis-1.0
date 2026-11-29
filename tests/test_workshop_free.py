@@ -57,3 +57,16 @@ class FreeWorkshopTests(unittest.TestCase):
   self.model.return_value=json.dumps(raw)
   with self.assertRaisesRegex(ValueError,'getrennte Baugruppen'):design({'spec':DEFAULT,'request':'Komplexes mechanisches Gerät','free_design':True},self.app)
   self.assertEqual(self.model.call_count,2);self.assertFalse(self.app.chat_lock.locked())
+
+
+class DialogueContextRequirementsTests(unittest.TestCase):
+ setUp=FreeWorkshopTests.setUp
+ def test_asked_options_are_not_silently_promoted_to_design_requirements(self):
+  request='Baue mir einen Beistelltisch\nZusätzliche Angaben: Nein\nBeantwortete Rückfragen:\nFrage: Soll er LEDs oder eine Kamera bekommen?\nAntwort: Nein'
+  result=design({'spec':DEFAULT,'request':request},self.app)
+  self.model.assert_called_once();messages=self.model.call_args.args[1]
+  self.assertIn('Soll er LEDs',messages[-1]['content'])
+  self.assertNotIn('LEDs sind gewünscht',messages[0]['content'])
+  self.assertNotIn('Gestensteuerung als eigenes',messages[0]['content'].split('Maß-/Materialvorgaben:')[-1])
+  self.assertNotIn('Beantwortete Rückfragen',result['brief'])
+  self.assertFalse(any(p['material']=='light' for p in result['parts']))

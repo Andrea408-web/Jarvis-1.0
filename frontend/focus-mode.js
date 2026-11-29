@@ -12,9 +12,9 @@ function clearWorkbench(){workbenchView?.dispose();workbenchView=null;workbenchS
 function updateWorkbench(value,{announce=false}={}){
  if(!value||typeof value!=='object')return;
  if(!document.querySelector('link[href="/workbench-view.css"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/workbench-view.css';document.head.append(link);}
- const stateChanged=!workbenchSnapshot||workbenchSnapshot.id!==value.id||workbenchSnapshot.state!==value.state;
+ const stateChanged=!workbenchSnapshot||workbenchSnapshot.id!==value.id||workbenchSnapshot.state!==value.state||JSON.stringify(workbenchSnapshot.questions)!==JSON.stringify(value.questions);
  workbenchSnapshot=value;setView(true);panel.classList.add('has-work');
- if(stateChanged&&['ready','error','needs_details','cancelled'].includes(value.state)){answer=value.state==='ready'?'Dein 3D-Vorentwurf und die Anleitung sind da. Wähle Bauteile aus oder sag mir, was ich ändern soll.':value.state==='needs_details'?'Für deinen Entwurf fehlen noch Angaben: '+(value.questions||[]).join(' '):String(value.message||'Der Entwurfsauftrag ist beendet.');$('focus-answer').textContent=answer;}
+ if(stateChanged&&['ready','error','needs_details','cancelled'].includes(value.state)){answer=value.state==='ready'?'Dein 3D-Vorentwurf und die Anleitung sind da. Wähle Bauteile aus oder sag mir, was ich ändern soll.':value.state==='needs_details'?(value.questions||[]).join(' ')||String(value.message||'Welche Angabe möchtest du ergänzen?'):String(value.message||'Der Entwurfsauftrag ist beendet.');$('focus-answer').textContent=answer;}
  if(!workbenchView)workbenchView=mountWorkbench($('focus-workbench'));
  const previous=value.previous_model;
  workbenchView.update({...value,...(!value.parts?.length&&previous?.parts?{parts:previous.parts,title:previous.title||value.title}:{}),...(!value.guide&&value.previous_guide?{guide:value.previous_guide}:{})});
@@ -25,7 +25,7 @@ function updateWorkbench(value,{announce=false}={}){
   if(!workbenchAnnounced.has(key)){
    workbenchAnnounced.add(key);const state=window.JarvisBridge?.interaction(),settings=window.JarvisBridge?.getSettings();
    if(window.JarvisConversation?.active()&&settings?.voice_enabled&&!state?.busy&&state?.mode!=='speaking'){
-    const message=value.state==='ready'?'Der 3D-Entwurf und die Bauanleitung sind jetzt da, Sir.':value.state==='needs_details'?'Für den Entwurf brauche ich noch eine Angabe. '+String(value.questions?.[0]||value.message||'').slice(0,200):value.state==='error'?'Der neue Entwurf konnte nicht fertiggestellt werden. Die Einzelheiten stehen in der Arbeitsansicht.':'Der Entwurfsauftrag ist gestoppt.';
+    const message=value.state==='ready'?'Der 3D-Entwurf und die Bauanleitung sind jetzt da, Sir.':value.state==='needs_details'?String(value.questions?.[0]||value.message||'Welche Angabe möchtest du ergänzen?').slice(0,300):value.state==='error'?String(value.message||'Die lokale KI konnte keinen passenden Entwurf liefern.').slice(0,360):'Der Entwurfsauftrag ist gestoppt.';
     window.JarvisBridge.speak(message).catch(()=>{});
    }
   }

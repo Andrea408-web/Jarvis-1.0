@@ -147,11 +147,11 @@ class SemanticAdequacyTests(unittest.TestCase):
   return {'title':name,'parts':[{'name':name,'shape':'box','size':[120,80,50],'position':[0,40,0],'material':material}],
           'steps':['Maße zuerst an einem Papiermodell prüfen.'],'features':['Ungeprüfter Formvorschlag.']}
 
- def test_rich_object_single_box_asks_for_details_and_does_not_publish_geometry(self):
+ def test_rich_object_single_box_reports_model_error_without_requesting_user_details(self):
   self.model.return_value=json.dumps(self.box_fixture())
   result=self.start('Entwirf einen Fahrradständer als 3D-Modell')
-  self.assertEqual(result['state'],'needs_details',result)
-  self.assertNotIn('parts',result);self.assertIn('nur aus einem Quader',result['questions'][0])
+  self.assertEqual(result['state'],'error',result);self.assertEqual(result['reason'],'inadequate_model');self.assertNotIn('questions',result)
+  self.assertNotIn('parts',result);self.assertIn('nur aus einem Quader',result['diagnostics'][0])
   self.model.assert_called_once()  # No new semantic retry or stock replacement.
   self.assertIsNone(self.bench.owners['owner-a']['model'])
 
@@ -165,10 +165,10 @@ class SemanticAdequacyTests(unittest.TestCase):
   first=self.start();self.assertEqual(first['state'],'ready',first)
   self.model.return_value=json.dumps(self.box_fixture('LED-Modul','light'))
   result=self.start('Bau mir eine LED-Tischlampe')
-  self.assertEqual(result['state'],'needs_details',result)
+  self.assertEqual(result['state'],'error',result);self.assertEqual(result['reason'],'inadequate_model');self.assertNotIn('questions',result)
   self.assertTrue(result['previous_retained']);self.assertNotIn('parts',result)
   self.assertEqual(result['previous_model']['parts'],first['parts'])
-  self.assertTrue(any('Lichtquelle' in row for row in result['questions']))
+  self.assertTrue(any('Lichtquelle' in row for row in result['diagnostics']))
   prompt=self.model.call_args.args[1][-1]['content']
   self.assertIn('material light',prompt);self.assertIn('Bestandteile getrennt',prompt)
 
@@ -186,13 +186,13 @@ class SemanticAdequacyTests(unittest.TestCase):
   lamp['parts'].append({**copy.deepcopy(lamp['parts'][0]),'name':'Lampensockel','material':'plastic'})
   self.model.return_value=json.dumps(lamp)
   result=self.start('Entwirf eine LED-Tischlampe als 3D-Modell')
-  self.assertEqual(result['state'],'needs_details',result)
-  self.assertTrue(any('übereinander' in question for question in result['questions']))
+  self.assertEqual(result['state'],'error',result);self.assertEqual(result['reason'],'inadequate_model');self.assertNotIn('questions',result)
+  self.assertTrue(any('übereinander' in question for question in result['diagnostics']))
 
  def test_material_plate_does_not_turn_rich_object_request_into_primitive(self):
   self.model.return_value=json.dumps(self.box_fixture('Platte'))
   result=self.start('Entwirf einen Fahrradständer aus einer einfachen Platte als 3D-Modell')
-  self.assertEqual(result['state'],'needs_details',result)
+  self.assertEqual(result['state'],'error',result);self.assertEqual(result['reason'],'inadequate_model');self.assertNotIn('questions',result)
 
  def test_explicit_topic_free_simple_test_model_is_allowed(self):
   self.model.return_value=json.dumps(self.box_fixture('Testkörper'))
@@ -260,3 +260,58 @@ class BuildClarificationTests(unittest.TestCase):
   self.assertEqual(done['state'],'ready',done)
   prompt=self.model.call_args.args[1][-1]['content']
   self.assertIn('Mini-Tischlampe bauen',prompt);self.assertIn('Zusätzliche Angaben',prompt)
+
+
+class ClarificationProgressTests(unittest.TestCase):
+ setUp=WorkbenchTests.setUp
+ tearDown=WorkbenchTests.tearDown
+ wait=WorkbenchTests.wait
+ start=WorkbenchTests.start
+
+ def holder(self):
+  return {'title':'Kabelhalter','parts':[{'name':'Kabelhalter','shape':'cylinder','size':[30,12,30],'position':[0,6,0],'material':'plastic'}],
+          'steps':['Die Maße mit dem tatsächlichen Kabel und der Befestigung abgleichen.'],'features':['Ein Konzept für die besprochene Befestigung.']}
+
+ def test_short_model_question_answer_retains_lamp_goal_and_actual_question(self):
+  question='Soll es eine Tischlampe oder eine Wandlampe werden?'
+  self.model.return_value=json.dumps({'questions':[question]})
+  first=self.start('Entwirf eine kleine Leuchte aus Holz als 3D-Modell')
+  self.assertEqual(first['state'],'needs_details');self.assertEqual(first['message'],question)
+  self.model.return_value=json.dumps(BuildClarificationTests.lamp(self))
+  done=self.start('Tischlampe')
+  self.assertEqual(done['state'],'ready',done)
+  prompt=self.model.call_args.args[1][-1]['content']
+  self.assertIn('Leuchte aus Holz',prompt);self.assertIn('Frage: '+question,prompt);self.assertIn('Antwort: Tischlampe',prompt)
+
+ def test_unknown_object_short_answer_is_not_replaced_by_lamp_rules(self):
+  question='Wird der Kabelhalter an der Wand oder am Tisch befestigt?'
+  self.model.return_value=json.dumps({'questions':[question]})
+  self.assertEqual(self.start('Entwirf einen Kabelhalter als 3D-Modell')['state'],'needs_details')
+  self.model.return_value=json.dumps(self.holder())
+  done=self.start('Am Tisch')
+  self.assertEqual(done['state'],'ready',done)
+  prompt=self.model.call_args.args[1][-1]['content'];self.assertIn('Kabelhalter',prompt);self.assertIn('Antwort: Am Tisch',prompt)
+  self.assertNotIn('Tischlampe',prompt)
+
+ def test_repeated_model_question_is_model_failure_not_a_new_user_question(self):
+  question='Wird der Kabelhalter an der Wand oder am Tisch befestigt?'
+  self.model.return_value=json.dumps({'questions':[question]})
+  self.assertEqual(self.start('Entwirf einen Kabelhalter als 3D-Modell')['state'],'needs_details')
+  done=self.start('Am Tisch')
+  self.assertEqual(done['state'],'error',done);self.assertEqual(done['reason'],'repeated_question');self.assertNotIn('questions',done)
+  self.assertEqual(self.model.call_count,2)
+
+ def test_answered_question_is_filtered_when_a_new_question_is_needed(self):
+  question='Wird der Kabelhalter an der Wand oder am Tisch befestigt?'
+  self.model.return_value=json.dumps({'questions':[question]})
+  self.start('Entwirf einen Kabelhalter als 3D-Modell')
+  self.model.return_value=json.dumps({'questions':[question,'Welchen Durchmesser hat dein Kabel?']})
+  done=self.start('Am Tisch')
+  self.assertEqual(done['state'],'needs_details',done);self.assertEqual(done['questions'],['Welchen Durchmesser hat dein Kabel?'])
+
+ def test_local_question_is_not_repeated_after_a_short_answer(self):
+  first=self.start('Ich will eine Tischlampe bauen');self.assertEqual(first['state'],'needs_details')
+  self.model.return_value=json.dumps(BuildClarificationTests.lamp(self))
+  done=self.start('Tischlampe')
+  self.assertEqual(done['state'],'ready',done)
+  prompt=self.model.call_args.args[1][-1]['content'];self.assertIn('Beantwortete Rückfragen',prompt);self.assertIn('Antwort: Tischlampe',prompt)

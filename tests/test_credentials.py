@@ -133,3 +133,14 @@ class CredentialTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VoiceOnlyCredentialRestoreTests(unittest.TestCase):
+ def test_local_voice_restore_does_not_read_other_provider_keys(self):
+  import os
+  from unittest.mock import patch
+  with patch.dict(os.environ,{},clear=True),patch('backend.credentials.platform.system',return_value='Darwin'),patch('backend.credentials._read_keychain',return_value='synthetic-key') as read:
+   load_saved_keys(('elevenlabs',))
+   read.assert_called_once_with('com.jarvis.elevenlabs')
+   self.assertEqual(os.environ['ELEVENLABS_API_KEY'],'synthetic-key')
+   self.assertNotIn('OPENAI_API_KEY',os.environ);self.assertNotIn('GEMINI_API_KEY',os.environ)

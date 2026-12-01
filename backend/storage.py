@@ -109,8 +109,8 @@ class Store:
             for row in db.execute("SELECT name, value FROM settings"):
                 if row["name"] in DEFAULT_SETTINGS:
                     result[row["name"]] = json.loads(row["value"])
-        # Thorsten is the chosen voice, including installations with legacy settings.
-        result["voice_engine"]="natural"
+        # Legacy flags never activate a paid voice. Only an explicit engine choice does.
+        if result.get("voice_engine") not in {"natural","elevenlabs"}:result["voice_engine"]="natural"
         if getattr(self._identity,'name',None):result['assistant_identity']=self._identity.name
         return result
 
@@ -167,9 +167,9 @@ class Store:
                 from .hub import COUNTRIES
                 if not isinstance(value,str) or value not in {"ALL",*COUNTRIES}:raise ValueError("Bitte ein vorhandenes Nachrichtenland wählen.")
             elif key == "voice_engine":
-                if not isinstance(value,str) or value not in {"bundled","natural"}:
+                if not isinstance(value,str) or value not in {"bundled","natural","elevenlabs"}:
                     raise ValueError("Bitte eine vorhandene Sprachengine wählen.")
-                values[key]="natural"
+                values[key]="natural" if value=="bundled" else value
             elif key == "voice_preset":
                 if not isinstance(value,str) or value not in {"jarvis","clear","system"}:
                     raise ValueError("Bitte ein vorhandenes Stimmprofil wählen.")

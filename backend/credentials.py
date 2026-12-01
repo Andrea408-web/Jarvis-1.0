@@ -98,7 +98,7 @@ def configure(provider, api_key, persist=True):
     }
 
 
-def load_saved_keys():
+def load_saved_keys(providers=None):
     """Load existing Mac keys without replacing injected environment bindings.
 
     A missing/locked Keychain must not prevent local-only startup. Return only
@@ -106,7 +106,8 @@ def load_saved_keys():
     """
     with _LOCK:
         if platform.system() == "Darwin":
-            for variable, service in _PROVIDERS.values():
+            for name,(variable, service) in _PROVIDERS.items():
+                if providers is not None and name not in providers:continue
                 if os.environ.get(variable):
                     continue
                 saved = _read_keychain(service)

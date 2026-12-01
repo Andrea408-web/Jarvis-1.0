@@ -1,5 +1,11 @@
 # Mini-Hub und natürlichere Stimme nachrüsten – vorhandenes Jarvis behalten
 
+## Neue Mac-App und Stimmenauswahl
+
+Unter **Mac-App & Zugriff** kannst du eine lokale `Jarvis.app` erstellen und den freigegebenen Maus-Test vorbereiten, prüfen, starten und stoppen. Die App verwendet deine vorhandene Engine und braucht keinen Hauptbrowser-Tab. Alternativ `Jarvis-App-einrichten.command` im Jarvis-Ordner öffnen. Details und Prüfgrenzen: [Mac-App](MAC-APP.md). Die kleine Text-KI erhält dadurch keine zusätzliche Intelligenz.
+
+Thorsten bleibt die kostenlose lokale Standardstimme. Zusätzliche ElevenLabs-Stimmen sind freiwillig: Eine Voice-ID allein genügt dort nicht; Anbieter, eigener API-Schlüssel und ausdrückliche Aktivierung sind nötig. Dabei gehen zu sprechende Texte an diesen Anbieter und es können Kosten entstehen. Die lokale KI bleibt davon getrennt. Bestehende Video-/Exportfunktionen verwenden weiterhin Thorsten. Eine gewöhnliche ChatGPT-Stimme lässt sich nicht über eine kopierte ID in Jarvis einbauen.
+
 Du brauchst nur das kleine **JARVIS-Stimme-Nachruestung.zip** mit **JARVIS-Stimme-nachruesten.command**, nicht das komplette Projekt und nicht deine Text-KI noch einmal.
 
 1. Lade das kleine Nachrüst-ZIP herunter und entpacke es. Du kannst ihn in deinen vorhandenen Jarvis-Ordner legen und öffnen. Liegt er daneben, sucht er passende JARVIS-Ordner; bei mehreren oder keinem Treffer öffnet sich die Mac-Ordnerauswahl.

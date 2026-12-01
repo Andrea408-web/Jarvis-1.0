@@ -1,4 +1,4 @@
-"""Optional ElevenLabs text-to-speech; local fallback lives in the browser."""
+"""Explicit optional ElevenLabs voice; never an automatic local-voice fallback."""
 
 import os
 import re
@@ -15,11 +15,11 @@ class VoiceClient:
         if not isinstance(text, str) or not text.strip() or len(text) > 2_000:
             raise ProviderError("Sprachausgabe benötigt 1 bis 2.000 Zeichen.")
         settings = self.store.settings()
-        if not settings.get("elevenlabs_enabled", False):
-            raise ProviderError("ElevenLabs ist deaktiviert. Die lokale Browserstimme bleibt verfügbar.", 409)
+        if settings.get("voice_engine")!="elevenlabs" or not settings.get("elevenlabs_enabled", False):
+            raise ProviderError("ElevenLabs ist nicht ausdrücklich als Stimme aktiviert. Thorsten bleibt separat verfügbar.", 409)
         key = os.environ.get("ELEVENLABS_API_KEY", "")
         if not key:
-            raise ProviderError("ElevenLabs-Schlüssel fehlt. Öffnen Sie Einstellungen → ElevenLabs → Schlüssel hinterlegen, oder verwenden Sie die lokale Stimme.", 409)
+            raise ProviderError("ElevenLabs-Schlüssel fehlt. Öffnen Sie Einstellungen → ElevenLabs → Schlüssel hinterlegen, oder wählen Sie Thorsten.", 409)
         voice = settings.get("elevenlabs_voice_id", "")
         if not isinstance(voice, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", voice):
             raise ProviderError("Bitte konfigurieren Sie eine gültige ElevenLabs Voice ID.", 409)

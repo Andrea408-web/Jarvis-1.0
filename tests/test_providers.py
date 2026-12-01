@@ -20,6 +20,7 @@ class FakeStore:
             "gemini_model": "gemini-2.5-flash",
             "gemini_daily_limit": 2,
             "elevenlabs_enabled": True,
+            "voice_engine":"elevenlabs",
             "elevenlabs_voice_id": "test_voice",
             "elevenlabs_daily_char_limit": 100,
             **settings,
@@ -234,7 +235,7 @@ class VoiceTests(unittest.TestCase):
 
     @patch.dict(os.environ, {"ELEVENLABS_API_KEY": "voice-secret"})
     def test_invalid_voice_or_opt_in_blocked_before_request(self):
-        for settings in [{"elevenlabs_voice_id": "../users"}, {"elevenlabs_enabled": False}]:
+        for settings in [{"elevenlabs_voice_id": "../users"}, {"elevenlabs_enabled": False}, {"voice_engine":"natural"}]:
             store = FakeStore(**settings)
             with self.assertRaises(ProviderError):
                 VoiceClient(store, lambda *_: self.fail("No request expected")).synthesize("Hallo")

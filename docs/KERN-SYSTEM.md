@@ -1,5 +1,11 @@
 # Klassische Jarvis-Ansicht, Systemdaten und Kernstart
 
+## Neue Mac-App und Stimmenauswahl
+
+Unter **Mac-App & Zugriff** kannst du eine lokale `Jarvis.app` erstellen und den freigegebenen Maus-Test vorbereiten, prüfen, starten und stoppen. Die App verwendet deine vorhandene Engine und braucht keinen Hauptbrowser-Tab. Alternativ `Jarvis-App-einrichten.command` im Jarvis-Ordner öffnen. Details und Prüfgrenzen: [Mac-App](MAC-APP.md). Die kleine Text-KI erhält dadurch keine zusätzliche Intelligenz.
+
+Thorsten bleibt die kostenlose lokale Standardstimme. Zusätzliche ElevenLabs-Stimmen sind freiwillig: Eine Voice-ID allein genügt dort nicht; Anbieter, eigener API-Schlüssel und ausdrückliche Aktivierung sind nötig. Dabei gehen zu sprechende Texte an diesen Anbieter und es können Kosten entstehen. Die lokale KI bleibt davon getrennt. Bestehende Video-/Exportfunktionen verwenden weiterhin Thorsten. Eine gewöhnliche ChatGPT-Stimme lässt sich nicht über eine kopierte ID in Jarvis einbauen.
+
 Dieses gemeinsame Update stellt am Mac wieder die bestätigte ursprüngliche Dreispalten-Anordnung her: Systemdaten links, großer goldener Energiekern in der Mitte, Chat rechts. Musikplayer, Techniklabor, Aeris und die bisherigen Funktionen sind weiterhin enthalten. Es wird kein neues Modell geladen.
 
 ## CPU und Arbeitsspeicher

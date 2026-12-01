@@ -1,0 +1,27 @@
+# Jarvis als lokale Mac-App
+
+`Jarvis-App-einrichten.command` erstellt direkt auf deinem Mac eine kleine `Jarvis.app` unter `~/Applications` (dein persönlicher Programme-Ordner). Danach kannst du sie im Finder öffnen und ins Dock ziehen. Alternativ im vorhandenen Jarvis-Ordner:
+
+```bash
+python3 -m backend.mac_app install
+```
+
+Die App verwendet den bisherigen Jarvis-Ordner und den Python-Interpreter, mit dem sie eingerichtet wurde. Sie enthält ein eigenes macOS-Fenster mit WebKit und öffnet keinen Hauptbrowser-Tab. Die bestehende lokale Engine, Modelle, Einstellungen und Bauprojekte werden weiterverwendet. Es werden weder Modelle noch ein SDK heruntergeladen. Das Paket wird mit den vorhandenen macOS-Werkzeugen kompiliert und lokal ad hoc signiert; es ist keine notarisiert verteilte Developer-ID-App. macOS-Sicherheitsregeln bleiben aktiv. Verschiebst du den Jarvis-Ordner oder entfernst Python, richte die App erneut ein.
+
+## Starten und zurückholen
+
+Ist auf `127.0.0.1:8765` bereits eine verifizierbare Jarvis-Sitzung erreichbar, verwendet die App sie weiter. Sonst startet sie die lokale Engine und gegebenenfalls das schon installierte llama.cpp-Modell. Ein fremder Dienst auf dem Port wird nicht beendet. Ist keine lokale KI ausgewählt oder fehlt die bisherige Installation, erscheint eine Fehlermeldung im App-Fenster.
+
+Die App beginnt mit dem Energiekern. Der rote Fensterschließknopf schließt nur das sichtbare Fenster; die App bleibt als Applet geöffnet. Erneutes Öffnen beziehungsweise Aktivieren der App holt den Kern zurück. macOS-Sprachsteuerung kann als gesonderte, freiwillige Systemeinstellung einen eigenen Befehl zum Öffnen der App ausführen. Die App richtet keine ständig laufende Mikrofonüberwachung oder automatische Anmeldung ein.
+
+Beim vollständigen Beenden der App wird ihre selbst gestartete Engine beendet. Eine schon vorher laufende Terminal-Sitzung gehört weiterhin dir und wird nicht beendet. Der Quellordner bleibt erhalten. Bei einer erneuten Einrichtung wird eine bereits von dieser Installation erstellte App gesichert; eine fremde App gleichen Namens wird nicht überschrieben.
+
+## Stimme, Mikrofon und Computersteuerung
+
+Die App-Hülle ersetzt das Sprachmodell nicht und erweitert seine Fähigkeiten nicht automatisch. WebKit unterstützt Browser-Spracherkennung nicht überall wie Chrome/Safari. macOS-Diktat kann bei Bedarf Texte in das Eingabefeld schreiben. Mikrofon, Kamera, Bildschirmaufnahme, Bedienungshilfen und Apple-Events bleiben eigene macOS-Freigaben. Die App erteilt keine Berechtigungen automatisch und umgeht keine Sicherheitsmeldungen.
+
+Die bestehenden geprüften Computeraktionen bleiben erhalten. Ein sichtbares App-Fenster ist kein Nachweis einer ausgeführten Mausaktion. Normale Telefon- oder WhatsApp-Anrufe werden durch diese App nicht zu KI-Telefonaten; deren Gesprächston steht dem WebKit-Fenster nicht automatisch zur Verfügung. Angeforderte externe Website-Links dürfen sich in deinem normalen Browser öffnen.
+
+## Prüfstand
+
+Automatisierte Tests prüfen App-Paketaufbau mit simuliertem macOS-Compiler, Besitzprüfung vor dem Überschreiben, sichere Loopback-Verbindung, Wiederverwendung einer bestehenden Engine und Prozessbereinigung. Der hier verfügbare Cloud-Rechner ist Linux. Ein echter macOS-Build, WebKit-Sprachfreigaben, Gatekeeper und native Fensteraktivierung müssen direkt am Mac geprüft werden. Der Installer meldet Fehler statt eine fehlende App als eingerichtet auszugeben.

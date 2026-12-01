@@ -2,6 +2,10 @@
 
 Ein lokaler, modularer Assistent mit einer animierten goldenen HUD-Oberfläche, lokaler Text-KI, mitgelieferter deutscher Sprachengine und ausdrücklich bestätigten Mac-Aktionen. Python-Standardbibliothek, HTML, CSS und JavaScript ohne Python-Fremdpakete. Der ausdrücklich gestartete Einrichtungshelfer lädt auf Wunsch die lokale KI; normale Starts installieren nichts.
 
+## Lokale Mac-App für bestehende Installationen
+
+Nach dem kombinierten Update: **Mac-App & Zugriff → App erstellen**, oder `Jarvis-App-einrichten.command` öffnen. Die App verwendet vorhandene Modelle und Einstellungen. [Einrichtung und Grenzen](docs/MAC-APP.md). Thorsten bleibt kostenlos lokal; optionale zusätzliche Stimmen benötigen den passenden Anbieterzugang.
+
 ## Einfachster Start: nur ein ZIP-Download
 
 1. Projekt-ZIP herunterladen und entpacken.

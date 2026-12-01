@@ -1,0 +1,63 @@
+"""Mac app packaging/lifecycle contracts; no native macOS execution claim."""
+import json,plistlib,tempfile,unittest
+from pathlib import Path
+from unittest.mock import Mock,patch
+from backend import mac_app
+
+class MacAppTests(unittest.TestCase):
+ def test_non_mac_status_is_read_only_and_install_refuses(self):
+  with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Linux'),patch.object(mac_app,'running_server') as probe:
+   data=Path(folder)/'not-created';status=mac_app.status(data);self.assertFalse(status['supported']);self.assertFalse(data.exists());probe.assert_not_called()
+   with self.assertRaisesRegex(ValueError,'direkt auf deinem Mac'):mac_app.install(data_dir=data)
+
+ def test_state_only_changes_ui_and_contains_no_credentials(self):
+  with tempfile.TemporaryDirectory() as folder:
+   result=mac_app.request_mode('core',folder);self.assertEqual(result['mode'],'core');path=Path(folder)/'mac-app/window-state.json';value=json.loads(path.read_text());self.assertEqual(set(value),{'mode','sequence'});self.assertEqual(path.stat().st_mode&0o777,0o600)
+   before=path.read_bytes()
+   with self.assertRaises(ValueError):mac_app.request_mode('execute',folder)
+   self.assertEqual(path.read_bytes(),before)
+
+ def test_unrelated_service_is_not_mistaken_for_jarvis(self):
+  with patch.object(mac_app,'_json',side_effect=[{'token':'synthetic-local-token'},{'settings':{},'capabilities':{}}]):self.assertFalse(mac_app.running_server())
+  with patch.object(mac_app,'_json',side_effect=[{'token':'synthetic-local-token'},{'chat_revision':'dialog-3','settings':{},'capabilities':{}}]):self.assertTrue(mac_app.running_server())
+
+ def test_existing_engine_is_reused_without_model_or_server_spawn(self):
+  with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Darwin'),patch.object(mac_app,'running_server',return_value=True),patch.object(mac_app.subprocess,'Popen') as spawn:
+   ready=Path(folder)/'ready.json';mac_app.serve(ready);value=json.loads(ready.read_text());self.assertTrue(value['reused']);self.assertEqual(set(value),{'ready','reused','url'});self.assertEqual(value['url'],'http://127.0.0.1:8765/index.html?native_app=1');spawn.assert_not_called()
+
+ def test_occupied_foreign_port_never_kills_a_process(self):
+  with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Darwin'),patch.object(mac_app,'running_server',return_value=False),patch.object(mac_app,'_occupied',return_value=True),patch.object(mac_app.subprocess,'Popen') as spawn:
+   with self.assertRaisesRegex(ValueError,'anderen Dienst'):mac_app.serve(Path(folder)/'ready.json')
+   spawn.assert_not_called()
+
+ def test_owned_runtime_is_cleaned_if_backend_start_fails(self):
+  process=Mock();process.poll.return_value=None
+  with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Darwin'),patch.object(mac_app,'running_server',return_value=False),patch.object(mac_app,'_occupied',return_value=False),patch('backend.storage.Store') as store,patch('backend.easy_setup.preflight',return_value='arm64'),patch('backend.easy_setup.read_installation',return_value=(Path('/installed/llama-server'),Path('/installed/model.gguf'))),patch.object(mac_app.subprocess,'Popen',return_value=process) as spawn,patch.object(mac_app.threading,'Thread'),patch('backend.server.main',side_effect=ValueError('start failed')):
+   store.return_value.settings.return_value={'ai_provider':'llamacpp'}
+   with self.assertRaisesRegex(ValueError,'start failed'):mac_app.serve(Path(folder)/'ready.json',data_dir=folder)
+   process.terminate.assert_called_once();args=spawn.call_args.args[0];self.assertIn('/installed/model.gguf',args);self.assertNotIn('--open-browser',args)
+
+ def test_package_is_local_and_foreign_apps_are_preserved(self):
+  real_is_file=Path.is_file
+  def is_file(path):return True if str(path) in {'/usr/bin/osacompile','/usr/bin/codesign'} else real_is_file(path)
+  with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Darwin'),patch.object(Path,'is_file',autospec=True,side_effect=is_file):
+   folder=Path(folder);root=folder/'repo';(root/'backend').mkdir(parents=True);(root/'backend/mac_app_host.js').write_bytes((mac_app.ROOT/'backend/mac_app_host.js').read_bytes())
+   target=folder/'Applications/Jarvis.app';(target/'Contents').mkdir(parents=True);private=target/'keep.txt';private.write_text('other app')
+   with patch.object(mac_app.subprocess,'run') as compile:
+    with self.assertRaisesRegex(ValueError,'andere App'):mac_app.install(target,root=root,data_dir=folder/'data')
+    compile.assert_not_called();self.assertEqual(private.read_text(),'other app')
+   private.unlink();(target/'Contents').rmdir();target.rmdir()
+   def compiler(args,**kwargs):
+    if args[0]=='/usr/bin/codesign':
+     self.assertEqual(args[1:4],['--force','--sign','-']);return Mock(returncode=0)
+    self.assertEqual(args[:4],['/usr/bin/osacompile','-s','-l','JavaScript']);self.assertFalse(kwargs.get('shell',False));built=Path(args[5]);(built/'Contents/MacOS').mkdir(parents=True);(built/'Contents/MacOS/applet').write_text('test fixture')
+    with (built/'Contents/Info.plist').open('wb') as f:plistlib.dump({},f)
+    code=Path(args[6]).read_text();self.assertNotIn('__JARVIS_CONFIG__',code);self.assertIn(str(root),code)
+    return Mock(returncode=0)
+   with patch.object(mac_app.subprocess,'run',side_effect=compiler):
+    result=mac_app.install(target,root=root,data_dir=folder/'data');self.assertEqual(result['path'],str(target));mac_app.install(target,root=root,data_dir=folder/'data')
+   with (target/'Contents/Info.plist').open('rb') as f:metadata=plistlib.load(f)
+   self.assertEqual(metadata['CFBundleIdentifier'],'local.jarvis.personal');self.assertIn('NSMicrophoneUsageDescription',metadata);self.assertEqual(len(list(target.parent.glob('Jarvis.app.previous-*'))),1)
+   marker=json.loads((target/'Contents/Resources/jarvis-installation.json').read_text());self.assertEqual(marker,{'marker':mac_app.MARKER,'root':str(root)})
+
+if __name__=='__main__':unittest.main()

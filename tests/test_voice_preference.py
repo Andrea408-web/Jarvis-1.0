@@ -23,3 +23,22 @@ class ThorstenPreferenceTests(unittest.TestCase):
      while app.voice_install_state['state']=='running' and time.monotonic()<deadline:time.sleep(.01)
      self.assertEqual(app.voice_install_state['state'],'done');setup.assert_called_once();self.assertIs(app.natural_voice,voice);self.assertTrue(app.store.settings()['voice_enabled'])
    finally:release.set();app.office.stop()
+
+
+class OptionalVoiceChoiceTests(unittest.TestCase):
+ def test_explicit_provider_choice_survives_restart_but_legacy_flag_does_not_select_it(self):
+  with tempfile.TemporaryDirectory() as folder:
+   store=Store(folder);store.update_settings({'elevenlabs_enabled':True,'elevenlabs_voice_id':'public_voice'})
+   self.assertEqual(Store(folder).settings()['voice_engine'],'natural')
+   selected=store.update_settings({'voice_engine':'elevenlabs','elevenlabs_enabled':True})
+   self.assertEqual(selected['voice_engine'],'elevenlabs');self.assertEqual(Store(folder).settings()['voice_engine'],'elevenlabs')
+   store.update_settings({'voice_engine':'natural','elevenlabs_enabled':False})
+   self.assertEqual(Store(folder).settings()['voice_engine'],'natural')
+ def test_stale_enabled_flag_cannot_call_provider_while_thorsten_is_selected(self):
+  from backend.voice import VoiceClient
+  from backend.providers import ProviderError
+  with tempfile.TemporaryDirectory() as folder:
+   store=Store(folder);store.update_settings({'elevenlabs_enabled':True,'elevenlabs_voice_id':'public_voice'})
+   transport=Mock()
+   with patch.dict('os.environ',{'ELEVENLABS_API_KEY':'synthetic'}),self.assertRaises(ProviderError):VoiceClient(store,transport).synthesize('Hallo')
+   transport.assert_not_called();self.assertEqual(store.usage()['elevenlabs_characters'],0)

@@ -673,8 +673,10 @@ class Handler(BaseHTTPRequestHandler):
             if method=='POST' and path=='/api/natural-voice/cancel':
                 if set(body)!={'id'}:raise ValueError('Nur die Sprachkennung angeben.')
                 return self._json(app.natural_voice.cancel(body['id']))
-            if method == 'POST' and path == '/api/natural-voice/speak':
+            if method == 'POST' and path in {'/api/natural-voice/speak','/api/speech'}:
                 if set(body)-{'text','preset','id','background'}:raise ValueError('Unbekannte Sprachfelder.')
+                if path=='/api/speech' and app.store.settings().get('voice_engine')=='elevenlabs':
+                    audio=app.voice.synthesize(body.get('text'));self._headers(200,'audio/mpeg',len(audio));return self.wfile.write(audio)
                 audio=app.natural_voice.synthesize(body.get('text'),body.get('preset','jarvis'),request_id=body.get('id'),background=body.get('background',False)) if 'id' in body or 'background' in body else app.natural_voice.synthesize(body.get('text'),body.get('preset','jarvis'))
                 self._headers(200,'audio/wav',len(audio))
                 return self.wfile.write(audio)

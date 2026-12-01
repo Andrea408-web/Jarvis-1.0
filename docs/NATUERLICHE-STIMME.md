@@ -1,5 +1,9 @@
 # Mini-Hub und natürlichere Stimme nachrüsten – vorhandenes Jarvis behalten
 
+## Umschalten zwischen Thorsten und deiner Voice-ID
+
+In **Einstellungen → Stimmenauswahl** die ID eintragen, ElevenLabs freigeben und **ID-Stimme aktivieren** drücken. Das speichert die Auswahl ohne kostenpflichtige Hörprobe. **Auswahl speichern & Hörprobe** spielt sie ausdrücklich ab. Ein Schlüssel muss bereits hinterlegt sein. **Zurück zu Thorsten** schaltet wieder lokal. Terminal-Neustarts und Tempo-Profile setzen diese Auswahl nicht zurück. Auch das Astra-Mini-Fenster und verbundene Handy-/iPad-Gespräche beachten sie; Aufnahme-/Videoexporte bleiben getrennt. Bei Anbieterfehlern erscheint ein Fehler, keine heimliche Ersatzstimme.
+
 ## Neue Mac-App und Stimmenauswahl
 
 Unter **Mac-App & Zugriff** kannst du eine lokale `Jarvis.app` erstellen und den freigegebenen Maus-Test vorbereiten, prüfen, starten und stoppen. Die App verwendet deine vorhandene Engine und braucht keinen Hauptbrowser-Tab. Alternativ `Jarvis-App-einrichten.command` im Jarvis-Ordner öffnen. Details und Prüfgrenzen: [Mac-App](MAC-APP.md). Die kleine Text-KI erhält dadurch keine zusätzliche Intelligenz.

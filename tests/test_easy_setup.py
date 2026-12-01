@@ -150,6 +150,8 @@ class EasyStartTests(unittest.TestCase):
         self.assertEqual(request.call_args_list[1].args[0],'/v1/chat/completions')
         main.assert_called_once_with(['--open-browser','--local-only'])
         self.assertFalse(fake_store.update_settings.call_args.args[0]['cloud_enabled'])
+        self.assertNotIn('elevenlabs_enabled',fake_store.update_settings.call_args.args[0])
+        self.assertNotIn('voice_engine',fake_store.update_settings.call_args.args[0])
         child.terminate.assert_called_once();child.kill.assert_not_called()
 
     def test_invalid_model_reply_does_not_launch_app_and_cleans_up(self):
@@ -176,6 +178,16 @@ class EntryPointTests(unittest.TestCase):
         with patch('backend.easy_start.run') as run,patch('backend.server.Application') as app,patch('backend.server.load_saved_keys') as keys:
             main(['--setup-small-ai'])
         run.assert_called_once_with(setup=True);app.assert_not_called();keys.assert_not_called()
+
+    def test_local_only_start_preserves_explicit_id_voice_and_loads_only_its_key(self):
+        from backend.server import main
+        app=Mock();app.store.settings.return_value={'voice_engine':'elevenlabs','elevenlabs_enabled':True}
+        server=Mock();server.serve_forever.side_effect=KeyboardInterrupt
+        with patch('backend.server.Application',return_value=app),patch('backend.server.JarvisServer',return_value=server),patch('backend.server.load_saved_keys') as keys:
+            main(['--local-only'])
+        keys.assert_called_once_with(('elevenlabs',))
+        self.assertNotIn('elevenlabs_enabled',app.store.update_settings.call_args.args[0])
+        self.assertFalse(app.store.update_settings.call_args.args[0]['cloud_enabled'])
 
     def test_local_only_start_skips_keys_and_disables_paid_modes(self):
         from backend.server import main

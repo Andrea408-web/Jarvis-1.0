@@ -54,8 +54,8 @@ def run(setup=False,companion=False,tv=False):
                 raise ValueError()
         except (KeyError, IndexError, TypeError, ValueError):
             raise ValueError('Die lokale KI lieferte noch keine bestätigte Textantwort. JARVIS wurde nicht als bereit ausgegeben.') from None
-        Store().update_settings({'ai_provider': 'llamacpp', 'cloud_enabled': False, 'elevenlabs_enabled': False, 'voice_enabled': True})
-        print('Lokale Textantwort geprüft. Öffne JARVIS mit der integrierten JARVIS-Stimme …', flush=True)
+        Store().update_settings({'ai_provider': 'llamacpp', 'cloud_enabled': False, 'voice_enabled': True})
+        print('Lokale Textantwort geprüft. Öffne JARVIS mit deiner gespeicherten Stimmenauswahl …', flush=True)
         from .server import main
         main(['--open-tv'if tv else'--open-companion' if companion else '--open-browser', '--local-only'])
     except OSError:

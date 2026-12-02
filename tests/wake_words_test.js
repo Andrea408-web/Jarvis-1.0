@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict');const {parse}=require('../frontend/wake-words.js');
+assert.deepEqual(parse('Hey Jarvis, was steht da?'),{assistant:'jarvis',text:'was steht da?'});
+assert.deepEqual(parse('Hey Qwen analysiere das Dokument'),{assistant:'qwen',text:'analysiere das Dokument'});
+assert.deepEqual(parse('Hey Quen'),{assistant:'qwen',text:''});assert.equal(parse('Ich sagte gestern Hey Qwen'),null);assert.equal(parse('Hallo Jarvis'),null);
+console.log('PASS: wake prefixes parse only explicit Hey Jarvis/Qwen and keep the following question. Browser ASR/native wake not exercised.');
+const fs=require('node:fs'),vm=require('node:vm');
+(async()=>{
+ let calls=[],started=0,stopped=0,consented=true;
+ const checkbox={checked:false},status={textContent:''},panel={innerHTML:'',querySelector:s=>s==='input'?checkbox:status};
+ const events={},doc={head:{append(){}},createElement:t=>t==='section'?panel:{},querySelector:()=>({append(){}}),addEventListener:(name,fn)=>events['doc:'+name]=fn,hidden:false};
+ const root={SpeechRecognition:class{},JarvisBridge:{interaction:()=>({consented}),sendMessage:async t=>calls.push(t)},JarvisConversation:{start:async()=>started++,stop:()=>stopped++},addEventListener:(name,fn)=>events[name]=fn,dispatchEvent(){}};
+ const c=vm.createContext({window:root,document:doc,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}}});
+ vm.runInContext(fs.readFileSync('frontend/wake-words.js','utf8'),c);const gate=root.JarvisWakeWords;
+ assert.equal(gate.intercept('Hey Jarvis'),false);checkbox.checked=true;await checkbox.onchange();assert.equal(started,1);assert.equal(gate.intercept('private idle words'),true);assert.equal(calls.length,0);
+ assert.equal(gate.intercept('Hey Qwen analysiere es'),true);await new Promise(r=>setImmediate(r));assert.deepEqual(calls,['Wechsle zu Qwen','analysiere es']);assert.equal(gate.armed(),true);assert.equal(gate.intercept('und jetzt?'),false);
+ assert.equal(gate.intercept('Ruhemodus'),true);assert.equal(gate.armed(),false);assert.equal(gate.intercept('not sent'),true);
+ checkbox.checked=false;await checkbox.onchange();assert.equal(stopped,1);assert.equal(gate.enabled(),false);
+ consented=false;checkbox.checked=true;await checkbox.onchange();assert.equal(gate.enabled(),false);assert.match(status.textContent,/Mikrofon/);assert.equal(started,1);
+ console.log('PASS: opt-in session gate, no idle transcript forwarding, actual switch/question dispatch, wake-to-conversation, sleep, stop and denied microphone consent. ASR boundary simulated.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

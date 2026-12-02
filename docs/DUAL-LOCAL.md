@@ -1,0 +1,45 @@
+# JARVIS, QWEN und DUAL – lokal und nachvollziehbar
+
+## Benutzung
+
+Die drei Knöpfe **JARVIS MODE**, **QWEN MODE** und **DUAL MODE** stehen oben. „Öffne Dual Mode“ öffnet den gemeinsamen Arbeitsraum. Einzelne Modi haben eigene gespeicherte Gesprächsverläufe. Im Arbeitsraum einen Auftrag eingeben oder nach ausdrücklicher Browser-Mikrofonfreigabe sprechen.
+
+DUAL führt reale lokale Modellanfragen nacheinander aus: gegebenenfalls Werkzeugauswahl, dann Jarvis' Plan, Qwens Ausarbeitung und Jarvis' Prüfung. Die Anzeige zeigt tatsächliche Serverereignisse, Antworten, Fehler und Übergaben. Eine Sprachmodell-Prüfung ist kein ausgeführter Programmtest. Zwei getrennte Assistentenkontexte verwenden eine physische llama.cpp-Modellinstanz; es werden keine zwei großen Modelle gleichzeitig geladen. Es handelt sich nicht um zwei verschiedene trainierte Basismodelle.
+
+## Zwei verständliche Stimmen
+
+Jarvis behält seine bestehende natürliche Thorsten-Stimme und ihre Dateien. Nur Qwen erhält eine separate Miro-Stimme. Unter **Lokale Einrichtung → Qwen-Stimme einrichten** nach Bestätigung einmalig ungefähr **67 MB** laden. Es wird keine zusätzliche App benötigt; die vorhandene lokale Sprachengine wird verwendet. Keine Sprach-API, kein Konto, keine ElevenLabs-Aufrufe. Bei fehlender Qwen-Stimme erscheint eine Meldung statt einer heimlichen Ersatzstimme.
+
+Miro wird offiziell von sherpa-onnx als `vits-piper-de_DE-miro-high` angeboten. Größe, Archiv und SHA256 wurden geprüft. Das Modell steht laut beiliegender README unter **CC BY-NC-SA 4.0**, kostenfrei für private/nicht kommerzielle Nutzung. Die Lizenz bleibt im installierten Modell enthalten. Jarvis' Thorsten bleibt für bestehende Video-/Exportfunktionen erhalten. Quelle: https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models . Es wird keine Filmstimme oder subjektiv perfekte Klangqualität zugesichert.
+
+**Gespräch mit beiden Stimmen anhören** spielt die tatsächlich erzeugten Beiträge der Reihe nach ab. Es sprechen nicht beide übereinander. Die Mundbewegung folgt gemessener Audioenergie; das ist keine phonemgenaue Lippensynchronisation. Blinzeln ist eine dekorative Gesichtsanimation. Zuhören, Modellrechnung, Ausgabe und bestätigte Übergaben haben eigene Zustände. Ohne messbares Audio wird keine Mundamplitude erfunden.
+
+## Echte Werkzeuge und Freigaben
+
+Die lokale KI kann aus einem festen Katalog ein Werkzeug auswählen: öffentliche Recherche, tatsächlicher Systemstatus oder Desktop-Ablauf vorbereiten. Auswahl, Argumente und Ergebnisse werden geprüft. Unbekannte Werkzeugbefehle werden verworfen. Ein vorbereiteter Desktop-Ablauf wird erst nach sichtbarer Bestätigung gestartet; keine Modellantwort gilt als Ausführungserfolg. Vorhandene Website-, Code-, 3D- und Videoarbeitsräume bleiben erhalten. Es gibt keinen beliebigen Shell-Zugriff aus Modelltext.
+
+Unter **Dokument & Bildschirm** sind UTF-Text, Markdown, CSV und JSON bis 1 MB direkt analysierbar. PDF nur wenn `pdftotext` schon tatsächlich lokal verfügbar ist; sonst TXT-Export verwenden. Extrahierter Text/Ausschnitt und Umfang werden angezeigt. Dokumente werden nicht dauerhaft als Datei gespeichert und nicht an einen Cloud-Modellanbieter gesendet. Die Zusammenfassung wird mit dem lokalen Modell erstellt. Große Dokumente werden begrenzt und abschnittsweise verarbeitet.
+
+Eine Bildschirmaufnahme benötigt eine eigene Bestätigung und die macOS-Bildschirmfreigabe. Ein Bild wird einmalig lokal aufgenommen, mit Apple Vision auf Text/Klassifikationshinweise untersucht und lokal erklärt; die Freigabe endet anschließend. Das ist keine allgemeine multimodale Bildschirmintelligenz. Bestehende optionale Kameraerkennung verwendet denselben begrenzten lokalen Apple-Vision-Weg. Keine versteckte dauerhafte Aufnahme.
+
+## Gedächtnis und Hintergrund
+
+Im Arbeitsraum **Wissen** ausdrücklich zuordnen: Jarvis, Qwen oder gemeinsam. Einträge können gelöscht werden; die zwei Verläufe lassen sich getrennt löschen. Der authentifizierte Besitzer dieses Jarvis-Datenordners und seine bereits gepaarten Geräte teilen diesen Speicher. Nicht als Passwortspeicher verwenden. Die Daten bleiben im bestehenden privaten SQLite-Datenordner.
+
+**Lokale Einrichtung → Tagesbriefing** zeigt tatsächliche offene Erinnerungen und gespeicherte Website-Prüfungen. Ein täglicher Zeitpunkt kann gespeichert werden. Die Uhrzeit richtet sich nach dem Jarvis-Server. Er muss dazu laufen; die Funktion verspricht keine iOS-Hintergrundausführung und keine Push-Nachricht bei ausgeschaltetem Mac. Website-Zeitpläne laufen wie bisher und bleiben pausierbar.
+
+## Modell und Hardware
+
+Siehe [Qwen-Laufzeit](QWEN-RUNTIME.md). Das vorhandene kleine Modell bleibt erhalten. Optionales Qwen2.5-3B benötigt ungefähr 2 GB zusätzlich; offizielle Metadaten, feste Revision und SHA256 werden vor und nach dem ausdrücklich bestätigten Download geprüft. Die aktuelle Hugging-Face-Erreichbarkeit und echte 3B-Inferenz konnten hier nicht geprüft werden. Keine erfundene Prüfsumme, kein unbestätigter Download. Ein Prozess, Kontext 4096, ein Slot, höchstens vier Threads; nach Modellauswahl vollständig neu starten. Mehr Kontextrollen ersetzen kein stärkeres Modell und keine verifizierte Ingenieurkonstruktion.
+
+## Aktivierungswörter und mobile Geräte
+
+In einer bereits freigegebenen Mikrofon-Sitzung **Aktivierungswörter** einschalten. „Hey Jarvis“ oder „Hey Qwen“ aktiviert das Gespräch; „Ruhemodus“ wartet wieder auf das Aktivierungswort. Browser-Spracherkennung kann einen kostenlosen Browser-Anbieterdienst benötigen; vollständig offline ist sie nicht zugesichert. Die Audioausgabe selbst bleibt lokal.
+
+Außerhalb der geöffneten App: macOS **Bedienungshilfen → Sprachsteuerung → Befehle** verwenden. „Hey Jarvis“/„Hey Qwen“ können die erstellte Jarvis.app öffnen; die Identität anschließend in Jarvis auswählen. Es wird kein heimlicher systemweiter Wake-Word-Dienst installiert. Betriebssystemfreigaben bleiben manuell.
+
+iPhone/iPad über den vorhandenen gepaarten HTTPS-Zugang verbinden. **Dual** öffnet den Arbeitsraum des laufenden Mac. Ohne Mac bleiben ausdrücklich eingerichtete Geräte-KI und gespeicherte Werkzeuge nutzbar; der neue serverseitige DUAL-Arbeitsraum, Thorsten/Miro und Mac-Steuerung benötigen den laufenden Rechner. Die lokale Geräte-KI muss einmal pro Gerät unter vertrauenswürdigem HTTPS gespeichert und erfolgreich gestartet werden. Nicht jedes alte Apple-Gerät ist kompatibel.
+
+## Prüfstand
+
+Automatisierte Unit- und Browserprüfungen decken lokale Modellaufrufe, Reihenfolge, Werkzeugdaten, Eigentümer-/Speichertrennung, Abbruch, Dokumentextraktion, Briefings und zwei abwechselnd abgespielte WAV-Ausgaben ab. Modellantworten und WAVs in diesen Integrationstests sind kontrollierte Testdaten. Kein Test behauptet echte Mac-/iOS-Ausführung, Qualität der 3B-Antworten oder perfekt menschlichen Klang. Das Produkt verwendet ohne laufende reale Engine keine vorgefertigten KI-Antworten.

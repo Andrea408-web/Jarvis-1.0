@@ -192,6 +192,7 @@ class LiveServerTests(unittest.TestCase):
         self.assertEqual(status, 400)
 
     def test_model_proposals_map_to_safe_pending_actions(self):
+        self.app.store.update_settings({"ai_provider":"gemini","cloud_enabled":True})
         proposed = {"reply": "Bitte bestätigen, Sir.", "proposed_actions": [
             {"kind": "open_app", "app": "Calculator"},
             {"kind": "create_text", "path": "ai.txt", "text": "Text von Gemini"},
@@ -273,6 +274,7 @@ class LiveServerTests(unittest.TestCase):
         self.assertEqual(self.request("GET", "/api/history")[1]["messages"], [])
 
     def test_provider_failure_status_is_preserved(self):
+        self.app.store.update_settings({"ai_provider":"gemini","cloud_enabled":True})
         with patch.object(self.app.ai, "chat", side_effect=ProviderError("Tageslimit erreicht.", 429)):
             status, result, _ = self.request("POST", "/api/chat", {"text": "Eine freie Frage"})
         self.assertEqual(status, 429)

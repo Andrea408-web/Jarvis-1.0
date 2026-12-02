@@ -1,5 +1,6 @@
 """Small local model through llama.cpp, never a remote inference service."""
 import json
+import threading
 import urllib.error
 import urllib.request
 
@@ -7,9 +8,18 @@ from .local_ai import LocalClient
 from .providers import ProviderError, _NoRedirect
 
 BASE = 'http://127.0.0.1:8081'
+_GENERATION_LOCK = threading.Lock()
 
 
 def request_local(path, payload=None):
+    if path == '/v1/chat/completions':
+        if not _GENERATION_LOCK.acquire(blocking=False):raise ProviderError('Die lokale KI bearbeitet bereits einen Auftrag. Für den 8-GB-Modus werden Antworten nacheinander berechnet.',409)
+        try:return _request_local(path,payload)
+        finally:_GENERATION_LOCK.release()
+    return _request_local(path,payload)
+
+
+def _request_local(path, payload=None):
     if path not in {'/health', '/v1/chat/completions'}:
         raise ValueError('Ungültige lokale Schnittstelle.')
     request = urllib.request.Request(BASE + path, data=None if payload is None else json.dumps(payload).encode(), headers={'Content-Type':'application/json'})

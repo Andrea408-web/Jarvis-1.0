@@ -1,3 +1,6 @@
+import '/dual-assistants.js';
+import '/local-tools.js';
+import '/assistant-setup.js';
 import '/web-routines.js';
 import '/qwen-mode.js';
 import '/mac-desktop.js';

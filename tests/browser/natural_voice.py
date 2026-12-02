@@ -21,9 +21,9 @@ with tempfile.TemporaryDirectory() as folder:
             page.add_init_script("window.systemCalls=0;if(window.speechSynthesis)speechSynthesis.speak=()=>{window.systemCalls++;throw Error('System voice forbidden');};")
             page.goto('http://127.0.0.1:'+str(server.server_port));page.get_by_text('LOKALE VERBINDUNG AKTIV',exact=True).wait_for()
             page.get_by_role('button',name='Stimme',exact=True).click();page.get_by_role('button',name='Thorsten testen',exact=True).click()
-            page.get_by_text('THORSTEN · NEURONALE OFFLINE-STIMME',exact=True).wait_for(timeout=15000)
+            page.get_by_text('JARVIS · BISHERIGE LOKALE STIMME',exact=True).wait_for(timeout=15000)
             assert page.evaluate('()=>window.systemCalls')==0;assert not any('voice-worker.js' in url for url in requests)
-            assert any('/api/natural-voice/speak' in url for url in requests);assert not errors,errors
+            assert any('/api/assistant-speech' in url for url in requests);assert not errors,errors
             print('PASS: actual neural German model -> authenticated backend WAV -> browser playback; no system speech, formant worker or external voice service.')
             browser.close()
     finally:app.office.stop();server.shutdown();server.server_close();thread.join(timeout=3)

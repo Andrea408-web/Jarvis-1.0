@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as folder:
     try:
         with sync_playwright() as pw:
             browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=browser.new_page();routes=[]
-            page.route('**/api/natural-voice/speak',lambda route:routes.append(route))
+            page.route('**/api/assistant-speech',lambda route:routes.append(route))
             page.goto('http://127.0.0.1:'+str(server.server_port));page.get_by_text('LOKALE VERBINDUNG AKTIV',exact=True).wait_for()
             page.evaluate("()=>{window.bg='pending';window.fg='pending';window.JarvisVoice.render('background','jarvis',{background:true}).then(wav=>window.bg=wav.byteLength).catch(error=>window.bg=error.name);window.JarvisVoice.render('interactive').then(()=>window.fg='done').catch(error=>window.fg=error.name);}")
             deadline=time.monotonic()+3

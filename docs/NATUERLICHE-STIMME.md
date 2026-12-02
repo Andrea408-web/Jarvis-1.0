@@ -1,14 +1,8 @@
 # Mini-Hub und natürlichere Stimme nachrüsten – vorhandenes Jarvis behalten
 
-## Umschalten zwischen Thorsten und deiner Voice-ID
+## Jarvis behält Thorsten, Qwen erhält eine separate Stimme
 
-In **Einstellungen → Stimmenauswahl** die ID eintragen, ElevenLabs freigeben und **ID-Stimme aktivieren** drücken. Das speichert die Auswahl ohne kostenpflichtige Hörprobe. **Auswahl speichern & Hörprobe** spielt sie ausdrücklich ab. Ein Schlüssel muss bereits hinterlegt sein. **Zurück zu Thorsten** schaltet wieder lokal. Terminal-Neustarts und Tempo-Profile setzen diese Auswahl nicht zurück. Auch das Astra-Mini-Fenster und verbundene Handy-/iPad-Gespräche beachten sie; Aufnahme-/Videoexporte bleiben getrennt. Bei Anbieterfehlern erscheint ein Fehler, keine heimliche Ersatzstimme.
-
-## Neue Mac-App und Stimmenauswahl
-
-Unter **Mac-App & Zugriff** kannst du eine lokale `Jarvis.app` erstellen und den freigegebenen Maus-Test vorbereiten, prüfen, starten und stoppen. Die App verwendet deine vorhandene Engine und braucht keinen Hauptbrowser-Tab. Alternativ `Jarvis-App-einrichten.command` im Jarvis-Ordner öffnen. Details und Prüfgrenzen: [Mac-App](MAC-APP.md). Die kleine Text-KI erhält dadurch keine zusätzliche Intelligenz.
-
-Thorsten bleibt die kostenlose lokale Standardstimme. Zusätzliche ElevenLabs-Stimmen sind freiwillig: Eine Voice-ID allein genügt dort nicht; Anbieter, eigener API-Schlüssel und ausdrückliche Aktivierung sind nötig. Dabei gehen zu sprechende Texte an diesen Anbieter und es können Kosten entstehen. Die lokale KI bleibt davon getrennt. Bestehende Video-/Exportfunktionen verwenden weiterhin Thorsten. Eine gewöhnliche ChatGPT-Stimme lässt sich nicht über eine kopierte ID in Jarvis einbauen.
+Die aktuelle Version verwendet kostenlose lokale Stimmen. Online-Sprachausgabe ist deaktiviert. Jarvis' Thorsten-Dateien bleiben erhalten. Nur Qwen kann unter **Lokale Einrichtung** Miro nachrüsten (67 MB, private/nicht kommerzielle Nutzung gemäß CC BY-NC-SA 4.0). Keine zusätzliche App oder Sprach-API. Im DUAL MODE werden die echten Beiträge nacheinander abgespielt. [Bedienung, Lizenz und Grenzen](DUAL-LOCAL.md).
 
 Du brauchst nur das kleine **JARVIS-Stimme-Nachruestung.zip** mit **JARVIS-Stimme-nachruesten.command**, nicht das komplette Projekt und nicht deine Text-KI noch einmal.
 

@@ -8,6 +8,7 @@ from . import easy_setup
 from .providers import ProviderError
 from .llamacpp import request_local
 from .storage import Store
+from .qwen_runtime import resolve_selected_model,launch_args
 
 
 def _free_port(port):
@@ -21,6 +22,7 @@ def _free_port(port):
 def run(setup=False,companion=False,tv=False):
     architecture = easy_setup.preflight(check_space=False)
     executable, model = easy_setup.prepare() if setup else easy_setup.read_installation(architecture)
+    model=resolve_selected_model(model)
     _free_port(8081)
     _free_port(8765)
     child = None
@@ -28,8 +30,7 @@ def run(setup=False,companion=False,tv=False):
         environment = dict(os.environ)
         for name in ['GEMINI_API_KEY', 'OPENAI_API_KEY', 'ELEVENLABS_API_KEY']:
             environment.pop(name, None)
-        child = subprocess.Popen([str(executable), '--model', str(model), '--host', '127.0.0.1', '--port', '8081',
-                                  '--ctx-size', '4096', '--parallel', '1', '--threads', str(min(4, os.cpu_count() or 1))], env=environment)
+        child = subprocess.Popen(launch_args(executable,model), env=environment)
         print('Die kleine KI lädt. Bitte dieses Terminal geöffnet lassen …', flush=True)
         deadline = time.monotonic() + 60
         ready = False

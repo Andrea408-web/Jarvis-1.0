@@ -8,6 +8,8 @@ def requested(text):
 def select(app):
  from .small_model import locate
  _,model=locate()
+ from .qwen_runtime import resolve_selected_model
+ model=resolve_selected_model(model)
  if 'qwen' not in Path(model).name.lower():raise ValueError('Das eingerichtete Modell ist nicht als Qwen erkennbar. Kein anderer Anbieter wurde gestartet.')
  from .llamacpp import status
  state=status()

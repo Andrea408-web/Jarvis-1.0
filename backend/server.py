@@ -5,6 +5,7 @@ import argparse
 import base64
 import getpass
 import hmac
+import hashlib
 import ipaddress
 import json
 import mimetypes
@@ -96,6 +97,18 @@ class Application:
         self.studio_bridge = StudioBridge(self.store.data_dir)
         from .web_routines import WebRoutines
         self.web_routines=WebRoutines(self.store)
+        self.server_refs=0;self.server_refs_lock=threading.Lock()
+        self.store.update_settings({'voice_engine':'natural','elevenlabs_enabled':False,'user_address':'Sir','cloud_enabled':False,**({'ai_provider':'llamacpp'} if self.store.settings().get('ai_provider') not in {'llamacpp','ollama'} else {})})
+        from .qwen_voice import QwenVoice,QwenVoiceSetup
+        self.qwen_voice=QwenVoice(self.store.data_dir);self.qwen_voice.lock=self.natural_voice.lock
+        self.qwen_voice_setup=QwenVoiceSetup(self)
+        from .assistant_tools import ToolRegistry
+        from .dual_assistants import DualAssistants
+        from .daily_briefing import DailyBriefings
+        from .model_setup import ModelSetup
+        self.assistant_tools=ToolRegistry(self);self.dual_assistants=DualAssistants(self)
+        self.daily_briefings=DailyBriefings(self);self.model_setup=ModelSetup()
+
 
     def settings(self):
         values = self.store.settings()
@@ -151,6 +164,7 @@ class Application:
                 voice=install(self.store.data_dir)
                 if not voice.status()['installed']:raise ValueError('Thorsten konnte nicht geprüft werden.')
                 self.natural_voice=voice
+                if hasattr(self,'qwen_voice'):self.qwen_voice.lock=voice.lock
                 self.store.update_settings({'voice_engine':'natural','voice_enabled':True,'elevenlabs_enabled':False})
                 result={'state':'done','message':'Thorsten ist eingerichtet und fest ausgewählt.'}
             except Exception as error:result={'state':'error','message':str(error)[:500]}
@@ -246,12 +260,12 @@ class Application:
             return {'reply':'Ich bin '+name(self.store)+', Sir.','proposals':[]}
         note=note_request(text)
         if note is not None:
-            if not note['body']:return self.dialogue.ask('note','Was soll in der Notiz stehen, Master?')
+            if not note['body']:return self.dialogue.ask('note','Was soll in der Notiz stehen, Sir?')
             data=self.desktop.prepare({'goal':text})
             return {'reply':'Notizauftrag vorbereitet. Noch keine Notiz erstellt; der sichtbare Auftrag meldet das bestätigte Ergebnis.','proposals':[],'view':'desktop','desktop':data}
         if re.match(r'^(?:öffne|starte|mach|erstelle|baue|modelliere)\b',text,re.I) and re.search(r'\bblender\b',text,re.I):
             data=self.desktop.prepare({'goal':text})
-            return {'reply':'Der Blender-Auftrag ist vorbereitet, Master. Er ist noch nicht ausgeführt. Prüfe den sichtbaren Ablauf und starte ihn.','proposals':[],'view':'desktop','desktop':data}
+            return {'reply':'Der Blender-Auftrag ist vorbereitet, Sir. Er ist noch nicht ausgeführt. Prüfe den sichtbaren Ablauf und starte ihn.','proposals':[],'view':'desktop','desktop':data}
         if re.search(r'tafel|auftragsübersicht',text,re.I) and re.search(r'öffne|zeig|ansehen',text,re.I):return {'reply':'Sir, die Live-Auftragstafel zeigt deine wirklichen Aufträge und Ergebnisse.','proposals':[],'view':'taskboard'}
         routed=self.dispatch_agent(text)
         if routed:return routed
@@ -291,7 +305,12 @@ class Application:
                 self.store.append('assistant', reply)
                 return {'reply': reply, 'proposals': []}
             client = self.selected_client()
-            result = client.chat(text)
+            if isinstance(client,LocalClient):
+                identity='qwen' if self.store.settings().get('assistant_identity')=='qwen' else 'jarvis'
+                rows=self.dual_assistants.memory('jarvis-user')
+                memory='\n'.join(r['text'] for r in rows if r['scope'] in {'shared',identity})[:2000]
+                result=client.chat(text,conversation='qwen' if identity=='qwen' else 'default',memory_context=memory)
+            else:result = client.chat(text)
             proposals = []
             for proposal in result.get('proposed_actions', []):
                 try:
@@ -320,10 +339,18 @@ class JarvisServer(ThreadingHTTPServer):
         self.auth_failures = {}
         self.auth_lock = threading.Lock()
         self.device_auth = None
-        self.app.web_routines.start()
+        self._app_registered=True
+        with app.server_refs_lock:
+            app.server_refs+=1
+            if app.server_refs==1:app.web_routines.start();app.daily_briefings.start()
 
     def server_close(self):
-        self.app.web_routines.stop()
+        if getattr(self,'_app_registered',False):
+            self._app_registered=False
+            with self.app.server_refs_lock:
+                self.app.server_refs-=1
+                if self.app.server_refs==0:
+                    self.app.web_routines.stop();self.app.daily_briefings.stop();self.app.dual_assistants.stop();self.app.model_setup.stop()
         super().server_close()
 
     def get_request(self):
@@ -448,6 +475,9 @@ class Handler(BaseHTTPRequestHandler):
                 return False
         return True
 
+    def _assistant_owner(self):
+        return 'jarvis-user'
+
     def _body(self):
         if self.headers.get('Transfer-Encoding'):
             raise ValueError('Transfer-Encoding wird nicht unterstützt.')
@@ -455,7 +485,7 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get('Content-Length', '0'))
         except ValueError:
             raise ValueError('Ungültige Nachrichtenlänge.') from None
-        maximum = 6*1024*1024 if urlsplit(self.path).path=='/api/communication/prepare' else 512000 if urlsplit(self.path).path in {'/api/aeris/pose','/api/video-call','/api/video-editor/start','/api/video-editor/assist','/api/video-editor/plan','/api/video-editor/assist-plan','/api/video-editor/story','/api/workshop/design','/api/workshop/jobs'} else 6 * 1024 * 1024 if urlsplit(self.path).path in {'/api/image','/api/agents','/api/agents/dispatch','/api/aeris/pose'} else MAX_BODY
+        maximum = 1500000 if urlsplit(self.path).path=='/api/local-tools/document' else 6*1024*1024 if urlsplit(self.path).path=='/api/communication/prepare' else 512000 if urlsplit(self.path).path in {'/api/aeris/pose','/api/video-call','/api/video-editor/start','/api/video-editor/assist','/api/video-editor/plan','/api/video-editor/assist-plan','/api/video-editor/story','/api/workshop/design','/api/workshop/jobs'} else 6 * 1024 * 1024 if urlsplit(self.path).path in {'/api/image','/api/agents','/api/agents/dispatch','/api/aeris/pose'} else MAX_BODY
         if length < 1 or length > maximum:
             raise ValueError('Die Anfrage ist leer oder überschreitet das Größenlimit.')
         if self.headers.get_content_type() != 'application/json':
@@ -546,6 +576,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._headers(200,'image/png',len(data));return self.wfile.write(data)
             if path == '/api/desktop/model':
                 data=app.desktop.model_file();self._headers(200,'application/octet-stream',len(data));return self.wfile.write(data)
+            if path=='/api/dual-assistants/status':return self._json(app.dual_assistants.status(self._assistant_owner()))
+            if path=='/api/dual-assistants/jobs':return self._json({'jobs':app.dual_assistants.list(self._assistant_owner())})
+            dual_id=re.fullmatch(r'/api/dual-assistants/jobs/([a-f0-9]{24})',path)
+            if dual_id:return self._json(app.dual_assistants.get(dual_id[1],self._assistant_owner()))
+            if path=='/api/dual-assistants/memory':return self._json({'items':app.dual_assistants.memory(self._assistant_owner())})
+            if path=='/api/dual-assistants/history':return self._json(app.dual_assistants.history(parse_qs(urlsplit(self.path).query).get('mode',['jarvis'])[0],self._assistant_owner()))
+            if path=='/api/local-tools/status':
+                from .local_documents import capabilities
+                return self._json(capabilities())
+            if path=='/api/daily-briefing':return self._json(app.daily_briefings.status(self._assistant_owner()))
+            if path=='/api/qwen-runtime/status':
+                from .qwen_runtime import status
+                return self._json({**status(),'installation':app.model_setup.status()})
+            if path=='/api/qwen-voice/status':return self._json({**app.qwen_voice.status(),'installation':app.qwen_voice_setup.status()})
             if path=='/api/public-cameras':
                 from .public_cameras import catalogue
                 return self._json(catalogue())
@@ -568,7 +612,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/settings':
                 return self._json(app.settings())
             if path == '/api/history':
-                return self._json({'messages': app.store.history()})
+                return self._json({'messages':app.store.history('qwen' if app.store.settings().get('assistant_identity')=='qwen' else 'default')})
             if path == '/api/reminders':
                 return self._json({'reminders': app.store.reminders()})
             # Exact static allowlist: no arbitrary files, keys or directory listings.
@@ -601,7 +645,7 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/api/objects/info':
                 from .object_models import capabilities
                 return self._json(capabilities())
-            static = {'/qwen-mode.js':'qwen-mode.js','/qwen-mode.css':'qwen-mode.css','/public-cameras.js':'public-cameras.js','/public-cameras.css':'public-cameras.css','/public-cameras.json':'public-cameras.json','/web-routines.js':'web-routines.js','/web-routines.css':'web-routines.css','/mac-desktop.js':'mac-desktop.js','/mac-desktop.css':'mac-desktop.css','/capabilities.js':'capabilities.js','/capabilities.css':'capabilities.css','/company-view.js':'company-view.js','/spotify-connect.js':'spotify-connect.js','/spotify-connect.css':'spotify-connect.css','/spotify-callback.js':'spotify-callback.js','/workbench-view.js':'workbench-view.js','/workbench-view.css':'workbench-view.css','/web-call':'web-call.html','/web-call.js':'web-call.js','/web-call.css':'web-call.css','/tv':'tv.html','/tv.js':'tv.js','/tv.css':'tv.css','/': 'device.html' if self.server.device_auth or re.search(r'iPhone|iPad|iPod|Macintosh.*Mobile',self.headers.get('User-Agent',''),re.I) else 'index.html', '/index.html': 'index.html', '/mobile':'mobile.html','/mobile-app.js':'mobile-app.js','/boot.js':'boot.js','/task-board.js':'task-board.js','/discover.js':'discover.js','/quest':'aeris.html','/quest-assistant.js':'quest-assistant.js','/quest-hands.js':'quest-hands.js','/aeris':'iris.html','/iris':'iris.html','/aeris.js':'aeris.js','/aeris-assistant.js':'aeris-assistant.js','/aeris-xr.js':'aeris-xr.js','/aeris-pose.js':'aeris-pose.js','/aeris-holo.js':'aeris-holo.js','/vr-guide':'vr-guide.html','/video-editor':'video-editor.html','/video-editor.js':'video-editor.js','/video-renderer.js':'video-renderer.js','/companion':'call.html','/companion-actions.js':'companion-actions.js','/companion.js':'companion.js','/companion.css':'companion.css','/jarvis-orb.js':'jarvis-orb.js','/call':'call.html','/call-bridge.js':'call-bridge.js','/aeris-model.js':'aeris-model.js','/aeris-projects.js':'aeris-projects.js','/aeris-tracking.js':'aeris-tracking.js','/video-call.js':'video-call.js','/video-call.css':'video-call.css','/aeris-gestures.js':'aeris-gestures.js','/aeris-shell.css':'aeris-shell.css','/aeris-shell.js':'aeris-shell.js','/aeris-icon.svg':'aeris-icon.svg','/aeris-sw.js':'aeris-sw.js',
+            static = {'/dual-assistants.js':'dual-assistants.js','/dual-assistants.css':'dual-assistants.css','/local-tools.js':'local-tools.js','/local-tools.css':'local-tools.css','/wake-words.js':'wake-words.js','/wake-words.css':'wake-words.css','/assistant-setup.js':'assistant-setup.js','/assistant-setup.css':'assistant-setup.css','/qwen-mode.js':'qwen-mode.js','/qwen-mode.css':'qwen-mode.css','/public-cameras.js':'public-cameras.js','/public-cameras.css':'public-cameras.css','/public-cameras.json':'public-cameras.json','/web-routines.js':'web-routines.js','/web-routines.css':'web-routines.css','/mac-desktop.js':'mac-desktop.js','/mac-desktop.css':'mac-desktop.css','/capabilities.js':'capabilities.js','/capabilities.css':'capabilities.css','/company-view.js':'company-view.js','/spotify-connect.js':'spotify-connect.js','/spotify-connect.css':'spotify-connect.css','/spotify-callback.js':'spotify-callback.js','/workbench-view.js':'workbench-view.js','/workbench-view.css':'workbench-view.css','/web-call':'web-call.html','/web-call.js':'web-call.js','/web-call.css':'web-call.css','/tv':'tv.html','/tv.js':'tv.js','/tv.css':'tv.css','/': 'device.html' if self.server.device_auth or re.search(r'iPhone|iPad|iPod|Macintosh.*Mobile',self.headers.get('User-Agent',''),re.I) else 'index.html', '/index.html': 'index.html', '/mobile':'mobile.html','/mobile-app.js':'mobile-app.js','/boot.js':'boot.js','/task-board.js':'task-board.js','/discover.js':'discover.js','/quest':'aeris.html','/quest-assistant.js':'quest-assistant.js','/quest-hands.js':'quest-hands.js','/aeris':'iris.html','/iris':'iris.html','/aeris.js':'aeris.js','/aeris-assistant.js':'aeris-assistant.js','/aeris-xr.js':'aeris-xr.js','/aeris-pose.js':'aeris-pose.js','/aeris-holo.js':'aeris-holo.js','/vr-guide':'vr-guide.html','/video-editor':'video-editor.html','/video-editor.js':'video-editor.js','/video-renderer.js':'video-renderer.js','/companion':'call.html','/companion-actions.js':'companion-actions.js','/companion.js':'companion.js','/companion.css':'companion.css','/jarvis-orb.js':'jarvis-orb.js','/call':'call.html','/call-bridge.js':'call-bridge.js','/aeris-model.js':'aeris-model.js','/aeris-projects.js':'aeris-projects.js','/aeris-tracking.js':'aeris-tracking.js','/video-call.js':'video-call.js','/video-call.css':'video-call.css','/aeris-gestures.js':'aeris-gestures.js','/aeris-shell.css':'aeris-shell.css','/aeris-shell.js':'aeris-shell.js','/aeris-icon.svg':'aeris-icon.svg','/aeris-sw.js':'aeris-sw.js',
                       '/device-polish.css':'device-polish.css','/quick-help.js':'quick-help.js','/contacts-panel':'contacts-panel.html','/contacts-panel.js':'contacts-panel.js','/tablet':'device.html','/brands':'device.html','/device-app.js':'device-app.js','/contact-request.js':'contact-request.js','/device-desk.js':'device-desk.js','/device-business.js':'device-business.js','/hud-core.js':'hud-core.js','/device-ai.js':'device-ai.js','/device-store.js':'device-store.js','/device-style.css':'device-style.css','/manifest.webmanifest':'manifest.webmanifest','/app-icon.png':'app-icon.png','/style.css': 'style.css', '/app.js': 'app.js', '/pair.js':'pair.js', '/qr.js':'qr.js', '/extras.js':'extras.js', '/extras.css':'extras.css', '/world.geojson':'world.geojson', '/globe.js':'globe.js', '/office.js':'office.js','/office-3d.js':'office-3d.js', '/lowpoly-stage.js':'lowpoly-stage.js', '/artifacts.js':'artifacts.js', '/jarvis-voice.js':'jarvis-voice.js', '/voice-worker.js':'voice-worker.js', '/conversation.js':'conversation.js', '/mini-hub.js':'mini-hub.js', '/world-news.js':'world-news.js', '/astra.js':'astra.js', '/astra.css':'astra.css', '/astra-panel.html':'astra-panel.html', '/astra-panel.js':'astra-panel.js'}
             for name in ['three.module.min.js','GLTFLoader.js','OrbitControls.js','BufferGeometryUtils.js','RoomEnvironment.js','LICENSE','NOTICE.txt']:
                 static['/vendor/three/'+name]='vendor/three/'+name
@@ -629,6 +673,50 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:raise ValueError('Ungültige Dateigröße.') from None
                 return self._json({'assets':app.video_editor.upload(self.rfile,length,unquote(self.headers.get('X-Video-Name','clip.mp4')))})
             body = self._body()
+            if path=='/api/dual-assistants/jobs' and method=='POST':return self._json(app.dual_assistants.submit(body,self._assistant_owner()),202)
+            match=re.fullmatch(r'/api/dual-assistants/jobs/([a-f0-9]{24})/cancel',path)
+            if match and method=='POST':
+                if body:raise ValueError('Keine Zusatzfelder für Abbrechen.')
+                return self._json(app.dual_assistants.cancel(match[1],self._assistant_owner()))
+            if path=='/api/dual-assistants/memory' and method=='POST':return self._json(app.dual_assistants.remember(body,self._assistant_owner()),201)
+            match=re.fullmatch(r'/api/dual-assistants/memory/([a-f0-9]{24})',path)
+            if match and method=='DELETE':return self._json(app.dual_assistants.forget(match[1],self._assistant_owner()))
+            if path=='/api/dual-assistants/history/clear' and method=='POST':
+                if set(body)!={'mode'}:raise ValueError('Bitte den Gesprächsbereich angeben.')
+                return self._json(app.dual_assistants.clear_history(body['mode'],self._assistant_owner()))
+            if path=='/api/local-tools/document' and method=='POST':
+                from .local_documents import analyze_document
+                return self._json(analyze_document(app,body))
+            if path=='/api/local-tools/screen' and method=='POST':
+                if self.server.device_auth or not ipaddress.ip_address(self.client_address[0]).is_loopback:return self._json({'error':'Bildschirmanalyse bitte direkt am Mac bestätigen.'},403)
+                from .local_documents import analyze_screen
+                return self._json(analyze_screen(app,body))
+            if path=='/api/daily-briefing' and method=='PUT':return self._json(app.daily_briefings.configure(body,self._assistant_owner()))
+            if path=='/api/daily-briefing/run' and method=='POST':
+                if body:raise ValueError('Keine Zusatzfelder für das Briefing.')
+                return self._json(app.daily_briefings.create(self._assistant_owner()))
+            if path in {'/api/qwen-runtime/describe','/api/qwen-runtime/install','/api/qwen-runtime/cancel','/api/qwen-runtime/select','/api/qwen-voice/install'} and method=='POST':
+                if self.server.device_auth or not ipaddress.ip_address(self.client_address[0]).is_loopback:return self._json({'error':'Lokale Modelle und Stimmen direkt am Mac einrichten.'},403)
+                from . import qwen_runtime
+                if path.endswith('/describe'):
+                    if body:raise ValueError('Keine Zusatzfelder für die Quellenprüfung.')
+                    return self._json(qwen_runtime.describe())
+                if path=='/api/qwen-runtime/install':return self._json(app.model_setup.start(body),202)
+                if path.endswith('/cancel'):
+                    if body:raise ValueError('Keine Zusatzfelder zum Abbrechen.')
+                    return self._json(app.model_setup.cancel())
+                if path.endswith('/select'):
+                    if set(body)!={'profile'}:raise ValueError('Bitte nur das Modellprofil angeben.')
+                    return self._json(qwen_runtime.select_profile(body['profile']))
+                return self._json(app.qwen_voice_setup.start(body),202)
+            if path=='/api/assistant-speech/cancel' and method=='POST':
+                if set(body)!={'id','actor'} or body['actor'] not in {'jarvis','qwen'}:raise ValueError('Sprachkennung und Assistent angeben.')
+                return self._json((app.qwen_voice if body['actor']=='qwen' else app.natural_voice).cancel(body['id']))
+            if path=='/api/assistant-speech' and method=='POST':
+                if set(body)-{'text','preset','id','background','actor'} or body.get('actor') not in {'jarvis','qwen'}:raise ValueError('Gültigen Assistenten und Sprachtext angeben.')
+                voice=app.qwen_voice if body['actor']=='qwen' else app.natural_voice
+                audio=voice.synthesize(body.get('text'),body.get('preset','jarvis'),request_id=body.get('id'),background=body.get('background',False));self._headers(200,'audio/wav',len(audio));return self.wfile.write(audio)
+
             if path=='/api/web-routines' and method=='POST':return self._json(app.web_routines.create(body),201)
             routine_match=re.fullmatch(r'/api/web-routines/([a-f0-9]{16})(/run)?',path)
             if routine_match:
@@ -701,10 +789,11 @@ class Handler(BaseHTTPRequestHandler):
                 if set(body)!={'id'}:raise ValueError('Nur die Sprachkennung angeben.')
                 return self._json(app.natural_voice.cancel(body['id']))
             if method == 'POST' and path in {'/api/natural-voice/speak','/api/speech'}:
-                if set(body)-{'text','preset','id','background'}:raise ValueError('Unbekannte Sprachfelder.')
-                if path=='/api/speech' and app.store.settings().get('voice_engine')=='elevenlabs':
-                    audio=app.voice.synthesize(body.get('text'));self._headers(200,'audio/mpeg',len(audio));return self.wfile.write(audio)
-                audio=app.natural_voice.synthesize(body.get('text'),body.get('preset','jarvis'),request_id=body.get('id'),background=body.get('background',False)) if 'id' in body or 'background' in body else app.natural_voice.synthesize(body.get('text'),body.get('preset','jarvis'))
+                if set(body)-{'text','preset','id','background','actor'}:raise ValueError('Unbekannte Sprachfelder.')
+                actor=body.get('actor',app.store.settings().get('assistant_identity'))
+                if 'actor' in body and actor not in {'jarvis','qwen'}:raise ValueError('Unbekannter Sprecher.')
+                speaker=app.qwen_voice if path=='/api/speech' and actor=='qwen' else app.natural_voice
+                audio=speaker.synthesize(body.get('text'),body.get('preset','jarvis'),request_id=body.get('id'),background=body.get('background',False)) if 'id' in body or 'background' in body else speaker.synthesize(body.get('text'),body.get('preset','jarvis'))
                 self._headers(200,'audio/wav',len(audio))
                 return self.wfile.write(audio)
             if method == 'POST' and path == '/api/agents/dispatch':
@@ -958,6 +1047,9 @@ class Handler(BaseHTTPRequestHandler):
                     image = base64.b64decode(encoded, validate=True)
                 except ValueError:
                     raise ValueError('Die Bilddaten sind ungültig.') from None
+                mime=body.get('mime','image/jpeg')
+                valid=image.startswith(b'\xff\xd8\xff') if mime=='image/jpeg' else image.startswith(b'\x89PNG\r\n\x1a\n') if mime=='image/png' else image.startswith(b'RIFF') and image[8:12]==b'WEBP' if mime=='image/webp' else False
+                if not valid or not 1<=len(image)<=4*1024*1024:raise ValueError('Bildformat oder Bilddaten sind ungültig.')
                 if not app.chat_lock.acquire(blocking=False):
                     raise ProviderError('Eine Anfrage läuft bereits. Bitte kurz warten.', 409)
                 try:
@@ -967,6 +1059,7 @@ class Handler(BaseHTTPRequestHandler):
                     app.chat_lock.release()
                 return self._json({'reply': result['reply'], 'proposals': []})
             if method == 'PUT' and path == '/api/settings':
+                if body.get('voice_engine')=='elevenlabs' or body.get('elevenlabs_enabled') is True:raise ValueError('Online-Sprachdienste sind deaktiviert. Lokale Stimmen unter Lokale Einrichtung auswählen.')
                 app.store.update_settings(body)
                 return self._json(app.settings())
             if method == 'POST' and path == '/api/actions/prepare':
@@ -983,10 +1076,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(app.store.create_reminder(body.get('text'), body.get('due_at')), 201)
             if method == 'PATCH' and re.fullmatch(r'/api/reminders/[0-9]+', path):
                 return self._json(app.store.update_reminder(int(path.rsplit('/', 1)[1]), body.get('status')))
-            if method == 'POST' and path == '/api/voice':
-                audio = app.voice.synthesize(body.get('text'))
-                self._headers(200, 'audio/mpeg', len(audio))
-                return self.wfile.write(audio)
+            if method == 'POST' and path == '/api/voice':raise ValueError('Kostenpflichtige Sprachausgabe ist deaktiviert. Jarvis und Qwen verwenden lokale Stimmen.')
         self._json({'error': 'Diese Schnittstelle existiert nicht.'}, 404)
 
     def _handle(self):

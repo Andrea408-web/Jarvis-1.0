@@ -1,5 +1,9 @@
 # Klassische Jarvis-Ansicht, Systemdaten und Kernstart
 
+## Aktueller lokaler Sprachweg
+
+Jarvis behält seine lokale Stimme. Qwen kann eine separate lokale Stimme erhalten; Online-Sprachausgabe ist in der aktuellen Version deaktiviert. Siehe [DUAL und Stimmen](DUAL-LOCAL.md).
+
 ## Neue Mac-App und Stimmenauswahl
 
 Unter **Mac-App & Zugriff** kannst du eine lokale `Jarvis.app` erstellen und den freigegebenen Maus-Test vorbereiten, prüfen, starten und stoppen. Die App verwendet deine vorhandene Engine und braucht keinen Hauptbrowser-Tab. Alternativ `Jarvis-App-einrichten.command` im Jarvis-Ordner öffnen. Details und Prüfgrenzen: [Mac-App](MAC-APP.md). Die kleine Text-KI erhält dadurch keine zusätzliche Intelligenz.

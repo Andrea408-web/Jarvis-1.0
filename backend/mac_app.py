@@ -159,7 +159,9 @@ def serve(ready_file,parent_pid=None,data_dir=None):
             executable,model=read_installation(preflight(check_space=False))
             environment=dict(os.environ)
             for name in ['OPENAI_API_KEY','GEMINI_API_KEY','ELEVENLABS_API_KEY']:environment.pop(name,None)
-            child=subprocess.Popen([str(executable),'--model',str(model),'--host','127.0.0.1','--port','8081','--ctx-size','4096','--parallel','1','--threads',str(min(4,os.cpu_count()or 1))],env=environment)
+            from .qwen_runtime import resolve_selected_model,launch_args
+            model=resolve_selected_model(model)
+            child=subprocess.Popen(launch_args(executable,model),env=environment)
         def monitor():
             announced=False
             while not done.wait(.35):

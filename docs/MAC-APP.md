@@ -1,6 +1,6 @@
 # Jarvis als lokale Mac-App
 
-`Jarvis-App-einrichten.command` erstellt direkt auf deinem Mac eine kleine `Jarvis.app` unter `~/Applications` (dein persönlicher Programme-Ordner). Danach kannst du sie im Finder öffnen und ins Dock ziehen. Alternativ im vorhandenen Jarvis-Ordner:
+`Jarvis-App-einrichten.command` erstellt direkt auf deinem Mac eine kleine `Jarvis.app` unter `~/Applications` (dein persönlicher Programme-Ordner). Danach kannst du sie im Finder öffnen und ins Dock ziehen. Nach diesem Update eine bereits erstellte App einmal beenden und über **Mac-App & Zugriff → App erstellen / aktualisieren** erneuern, damit auch die kompilierte Fensterhülle auf dem neuen Stand ist. Alternativ im vorhandenen Jarvis-Ordner:
 
 ```bash
 python3 -m backend.mac_app install
@@ -12,7 +12,7 @@ Die App verwendet den bisherigen Jarvis-Ordner und den Python-Interpreter, mit d
 
 Ist auf `127.0.0.1:8765` bereits eine verifizierbare Jarvis-Sitzung erreichbar, verwendet die App sie weiter. Sonst startet sie die lokale Engine und gegebenenfalls das schon installierte llama.cpp-Modell. Ein fremder Dienst auf dem Port wird nicht beendet. Ist keine lokale KI ausgewählt oder fehlt die bisherige Installation, erscheint eine Fehlermeldung im App-Fenster.
 
-Die App beginnt mit dem Energiekern. Der rote Fensterschließknopf schließt nur das sichtbare Fenster; die App bleibt als Applet geöffnet. Erneutes Öffnen beziehungsweise Aktivieren der App holt den Kern zurück. macOS-Sprachsteuerung kann als gesonderte, freiwillige Systemeinstellung einen eigenen Befehl zum Öffnen der App ausführen. Die App richtet keine ständig laufende Mikrofonüberwachung oder automatische Anmeldung ein.
+Die App beginnt mit der vollständigen Jarvis-Oberfläche: Chat und vorhandene Werkzeuge bleiben im eigenen Mac-Fenster erreichbar. Über **Schwebender Kern** kannst du zusätzlich in die kompakte Ansicht wechseln; **Jarvis anzeigen · Esc** führt zurück. Der rote Fensterschließknopf schließt nur das sichtbare Fenster; die App bleibt als Applet geöffnet. Erneutes Öffnen beziehungsweise Aktivieren der App holt die vollständige Jarvis-Ansicht zurück. macOS-Sprachsteuerung kann als gesonderte, freiwillige Systemeinstellung einen eigenen Befehl zum Öffnen der App ausführen. Die App richtet keine ständig laufende Mikrofonüberwachung oder automatische Anmeldung ein.
 
 Beim vollständigen Beenden der App wird ihre selbst gestartete Engine beendet. Eine schon vorher laufende Terminal-Sitzung gehört weiterhin dir und wird nicht beendet. Der Quellordner bleibt erhalten. Bei einer erneuten Einrichtung wird eine bereits von dieser Installation erstellte App gesichert; eine fremde App gleichen Namens wird nicht überschrieben.
 

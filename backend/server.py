@@ -628,7 +628,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({'ok':True,'message':'Bedienungshilfen geöffnet. Sprachsteuerung und den eigenen Befehl dort einrichten.'})
                 info=mac_app.status(app.store.data_dir)
                 if not info['installed']:raise ValueError('Bitte zuerst die lokale App erstellen.')
-                mac_app.request_mode('core',app.store.data_dir)
+                mac_app.request_mode('main',app.store.data_dir)
                 subprocess.run(['/usr/bin/open',info['path']],check=True,timeout=5)
                 return self._json({'ok':True,'message':'App-Start angefordert. Sichtbarkeit wird von der App bestätigt.'})
             if method=='POST' and path.startswith('/api/spotify/'):

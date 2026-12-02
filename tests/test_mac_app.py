@@ -13,6 +13,9 @@ class MacAppTests(unittest.TestCase):
  def test_state_only_changes_ui_and_contains_no_credentials(self):
   with tempfile.TemporaryDirectory() as folder:
    result=mac_app.request_mode('core',folder);self.assertEqual(result['mode'],'core');path=Path(folder)/'mac-app/window-state.json';value=json.loads(path.read_text());self.assertEqual(set(value),{'mode','sequence'});self.assertEqual(path.stat().st_mode&0o777,0o600)
+   for mode in ('main','full'):
+    self.assertEqual(mac_app.request_mode(mode,folder)['mode'],mode)
+   self.assertEqual(mac_app.request_mode(data_dir=folder)['mode'],'main')
    before=path.read_bytes()
    with self.assertRaises(ValueError):mac_app.request_mode('execute',folder)
    self.assertEqual(path.read_bytes(),before)

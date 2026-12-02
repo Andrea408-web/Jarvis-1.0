@@ -56,8 +56,8 @@ def status(data_dir=None,root=ROOT):
     return info
 
 
-def request_mode(mode='core',data_dir=None):
-    if mode not in {'core','full'}:raise ValueError('Unbekannte App-Ansicht.')
+def request_mode(mode='main',data_dir=None):
+    if mode not in {'main','core','full'}:raise ValueError('Unbekannte App-Ansicht.')
     state={'mode':mode,'sequence':time.time_ns()};_write(paths(data_dir)['state'],state)
     return {'ok':True,'mode':mode,'message':'Fensteranzeige angefordert; kein Geräteauftrag ausgeführt.'}
 
@@ -176,7 +176,7 @@ def main(argv=None):
     sub=parser.add_subparsers(dest='command',required=True)
     build=sub.add_parser('install');build.add_argument('--destination');build.add_argument('--data-dir')
     service=sub.add_parser('serve');service.add_argument('--ready-file',required=True);service.add_argument('--parent-pid',type=int);service.add_argument('--data-dir')
-    wake=sub.add_parser('focus');wake.add_argument('--mode',choices=['core','full'],default='core');wake.add_argument('--data-dir')
+    wake=sub.add_parser('focus');wake.add_argument('--mode',choices=['main','core','full'],default='main');wake.add_argument('--data-dir')
     args=parser.parse_args(argv)
     if args.command=='install':print(install(args.destination,data_dir=args.data_dir)['path'])
     elif args.command=='serve':serve(args.ready_file,args.parent_pid,args.data_dir)

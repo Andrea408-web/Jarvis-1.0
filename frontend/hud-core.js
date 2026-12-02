@@ -1,6 +1,7 @@
 /* Procedural local HUD; all geometry is original, no images or model download. */
 'use strict';
 window.HUDCore={draw(canvas,time=0,{mode='jarvis',working=false,speaking=false}={}){
+ if(mode==='qwen'&&window.JarvisQwen){JarvisQwen.draw(canvas,time);return;}
  const c=canvas.getContext('2d');if(!c)return;const w=canvas.width,h=canvas.height,s=Math.min(w,h)/800,t=matchMedia('(prefers-reduced-motion:reduce)').matches?0:time;
  const rgb=mode==='astra'?'100,202,255':mode==='aeris'?'92,225,155':'255,191,66';const ink=(a=1)=>`rgba(${rgb},${a})`;
  c.clearRect(0,0,w,h);c.save();c.translate(w/2,h/2);c.scale(s,s);

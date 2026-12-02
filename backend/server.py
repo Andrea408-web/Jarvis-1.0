@@ -94,6 +94,8 @@ class Application:
         self.spotify = SpotifyConnect()
         from .studio_bridge import StudioBridge
         self.studio_bridge = StudioBridge(self.store.data_dir)
+        from .web_routines import WebRoutines
+        self.web_routines=WebRoutines(self.store)
 
     def settings(self):
         values = self.store.settings()
@@ -171,6 +173,11 @@ class Application:
         text=re.sub(r'^(?:aeris|abriss|astra|asta|astda|astrid|asuka|jarvis)[,: ]+(?=(?:ich|mein|wie|wer|was|wo|wann|warum|wieso|kannst|könntest|würdest|öffne|starte|mach|erstelle|baue|modelliere|bitte|hallo|hi|danke|erklär|sag|zeig|nenne|schreibe|schreib|notiere|speichere|tippe|bewege|wieviel|rechne|berechne|eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|[0-9]+|chat|vergiss|lösche|alles|abbrechen|stopp?)\b)','',text.strip(),flags=re.I)
         from .request_language import normalize
         text=normalize(text)
+        from .qwen_mode import requested as qwen_requested,select as select_qwen
+        if qwen_requested(text):return select_qwen(self)
+        from .web_routines import draft as routine_draft
+        routine=routine_draft(text) if re.search(r"immer|regelmäßig|regelmaessig|routine|alle\s|jede|täglich|taeglich|stündlich|stuendlich",text,re.I) else None
+        if routine:return {'reply':routine.get('error') or 'Ich habe eine Website-Routine vorbereitet, Sir. Prüfe Aktion und Intervall und bestätige im Fenster.','view':'web-routines','routine_draft':routine,'proposals':[],'pending':None}
         if re.search(r'(?:wechsel|wechsle|werde|aktiviere|öffne).{0,30}(?:aeris|abriss)',text,re.I):
             self.dialogue.clear();return {'reply':'Aeris ist bereit, Sir.','proposals':[],'pending':None,'view':'aeris'}
         if re.fullmatch(r'(?:chat löschen|lösche (?:den )?chat|alles vergessen|vergiss (?:bitte )?alles|alles da vergessen)[.! ]*',text,re.I):
@@ -313,6 +320,11 @@ class JarvisServer(ThreadingHTTPServer):
         self.auth_failures = {}
         self.auth_lock = threading.Lock()
         self.device_auth = None
+        self.app.web_routines.start()
+
+    def server_close(self):
+        self.app.web_routines.stop()
+        super().server_close()
 
     def get_request(self):
         connection, address = super().get_request()
@@ -534,6 +546,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._headers(200,'image/png',len(data));return self.wfile.write(data)
             if path == '/api/desktop/model':
                 data=app.desktop.model_file();self._headers(200,'application/octet-stream',len(data));return self.wfile.write(data)
+            if path=='/api/public-cameras':
+                from .public_cameras import catalogue
+                return self._json(catalogue())
+            if path=='/api/web-routines':return self._json(app.web_routines.list())
             if path == '/api/mac-app/status':
                 from .mac_app import status
                 return self._json({**status(app.store.data_dir),'remote_device':bool(self.server.device_auth)})
@@ -585,7 +601,7 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/api/objects/info':
                 from .object_models import capabilities
                 return self._json(capabilities())
-            static = {'/mac-desktop.js':'mac-desktop.js','/mac-desktop.css':'mac-desktop.css','/capabilities.js':'capabilities.js','/capabilities.css':'capabilities.css','/company-view.js':'company-view.js','/spotify-connect.js':'spotify-connect.js','/spotify-connect.css':'spotify-connect.css','/spotify-callback.js':'spotify-callback.js','/workbench-view.js':'workbench-view.js','/workbench-view.css':'workbench-view.css','/web-call':'web-call.html','/web-call.js':'web-call.js','/web-call.css':'web-call.css','/tv':'tv.html','/tv.js':'tv.js','/tv.css':'tv.css','/': 'device.html' if self.server.device_auth or re.search(r'iPhone|iPad|iPod|Macintosh.*Mobile',self.headers.get('User-Agent',''),re.I) else 'index.html', '/index.html': 'index.html', '/mobile':'mobile.html','/mobile-app.js':'mobile-app.js','/boot.js':'boot.js','/task-board.js':'task-board.js','/discover.js':'discover.js','/quest':'aeris.html','/quest-assistant.js':'quest-assistant.js','/quest-hands.js':'quest-hands.js','/aeris':'iris.html','/iris':'iris.html','/aeris.js':'aeris.js','/aeris-assistant.js':'aeris-assistant.js','/aeris-xr.js':'aeris-xr.js','/aeris-pose.js':'aeris-pose.js','/aeris-holo.js':'aeris-holo.js','/vr-guide':'vr-guide.html','/video-editor':'video-editor.html','/video-editor.js':'video-editor.js','/video-renderer.js':'video-renderer.js','/companion':'call.html','/companion-actions.js':'companion-actions.js','/companion.js':'companion.js','/companion.css':'companion.css','/jarvis-orb.js':'jarvis-orb.js','/call':'call.html','/call-bridge.js':'call-bridge.js','/aeris-model.js':'aeris-model.js','/aeris-projects.js':'aeris-projects.js','/aeris-tracking.js':'aeris-tracking.js','/video-call.js':'video-call.js','/video-call.css':'video-call.css','/aeris-gestures.js':'aeris-gestures.js','/aeris-shell.css':'aeris-shell.css','/aeris-shell.js':'aeris-shell.js','/aeris-icon.svg':'aeris-icon.svg','/aeris-sw.js':'aeris-sw.js',
+            static = {'/qwen-mode.js':'qwen-mode.js','/qwen-mode.css':'qwen-mode.css','/public-cameras.js':'public-cameras.js','/public-cameras.css':'public-cameras.css','/public-cameras.json':'public-cameras.json','/web-routines.js':'web-routines.js','/web-routines.css':'web-routines.css','/mac-desktop.js':'mac-desktop.js','/mac-desktop.css':'mac-desktop.css','/capabilities.js':'capabilities.js','/capabilities.css':'capabilities.css','/company-view.js':'company-view.js','/spotify-connect.js':'spotify-connect.js','/spotify-connect.css':'spotify-connect.css','/spotify-callback.js':'spotify-callback.js','/workbench-view.js':'workbench-view.js','/workbench-view.css':'workbench-view.css','/web-call':'web-call.html','/web-call.js':'web-call.js','/web-call.css':'web-call.css','/tv':'tv.html','/tv.js':'tv.js','/tv.css':'tv.css','/': 'device.html' if self.server.device_auth or re.search(r'iPhone|iPad|iPod|Macintosh.*Mobile',self.headers.get('User-Agent',''),re.I) else 'index.html', '/index.html': 'index.html', '/mobile':'mobile.html','/mobile-app.js':'mobile-app.js','/boot.js':'boot.js','/task-board.js':'task-board.js','/discover.js':'discover.js','/quest':'aeris.html','/quest-assistant.js':'quest-assistant.js','/quest-hands.js':'quest-hands.js','/aeris':'iris.html','/iris':'iris.html','/aeris.js':'aeris.js','/aeris-assistant.js':'aeris-assistant.js','/aeris-xr.js':'aeris-xr.js','/aeris-pose.js':'aeris-pose.js','/aeris-holo.js':'aeris-holo.js','/vr-guide':'vr-guide.html','/video-editor':'video-editor.html','/video-editor.js':'video-editor.js','/video-renderer.js':'video-renderer.js','/companion':'call.html','/companion-actions.js':'companion-actions.js','/companion.js':'companion.js','/companion.css':'companion.css','/jarvis-orb.js':'jarvis-orb.js','/call':'call.html','/call-bridge.js':'call-bridge.js','/aeris-model.js':'aeris-model.js','/aeris-projects.js':'aeris-projects.js','/aeris-tracking.js':'aeris-tracking.js','/video-call.js':'video-call.js','/video-call.css':'video-call.css','/aeris-gestures.js':'aeris-gestures.js','/aeris-shell.css':'aeris-shell.css','/aeris-shell.js':'aeris-shell.js','/aeris-icon.svg':'aeris-icon.svg','/aeris-sw.js':'aeris-sw.js',
                       '/device-polish.css':'device-polish.css','/quick-help.js':'quick-help.js','/contacts-panel':'contacts-panel.html','/contacts-panel.js':'contacts-panel.js','/tablet':'device.html','/brands':'device.html','/device-app.js':'device-app.js','/contact-request.js':'contact-request.js','/device-desk.js':'device-desk.js','/device-business.js':'device-business.js','/hud-core.js':'hud-core.js','/device-ai.js':'device-ai.js','/device-store.js':'device-store.js','/device-style.css':'device-style.css','/manifest.webmanifest':'manifest.webmanifest','/app-icon.png':'app-icon.png','/style.css': 'style.css', '/app.js': 'app.js', '/pair.js':'pair.js', '/qr.js':'qr.js', '/extras.js':'extras.js', '/extras.css':'extras.css', '/world.geojson':'world.geojson', '/globe.js':'globe.js', '/office.js':'office.js','/office-3d.js':'office-3d.js', '/lowpoly-stage.js':'lowpoly-stage.js', '/artifacts.js':'artifacts.js', '/jarvis-voice.js':'jarvis-voice.js', '/voice-worker.js':'voice-worker.js', '/conversation.js':'conversation.js', '/mini-hub.js':'mini-hub.js', '/world-news.js':'world-news.js', '/astra.js':'astra.js', '/astra.css':'astra.css', '/astra-panel.html':'astra-panel.html', '/astra-panel.js':'astra-panel.js'}
             for name in ['three.module.min.js','GLTFLoader.js','OrbitControls.js','BufferGeometryUtils.js','RoomEnvironment.js','LICENSE','NOTICE.txt']:
                 static['/vendor/three/'+name]='vendor/three/'+name
@@ -613,6 +629,17 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:raise ValueError('Ungültige Dateigröße.') from None
                 return self._json({'assets':app.video_editor.upload(self.rfile,length,unquote(self.headers.get('X-Video-Name','clip.mp4')))})
             body = self._body()
+            if path=='/api/web-routines' and method=='POST':return self._json(app.web_routines.create(body),201)
+            routine_match=re.fullmatch(r'/api/web-routines/([a-f0-9]{16})(/run)?',path)
+            if routine_match:
+                ident=routine_match[1]
+                if method=='POST' and routine_match[2]:
+                    if body:raise ValueError('Keine Zusatzfelder für die Prüfung.')
+                    return self._json(app.web_routines.run_now(ident))
+                if not routine_match[2] and method=='PATCH':return self._json(app.web_routines.update(ident,body))
+                if not routine_match[2] and method=='DELETE':
+                    if body:raise ValueError('Keine Zusatzfelder zum Löschen.')
+                    return self._json(app.web_routines.delete(ident))
             if method=='POST' and path in {'/api/mac-app/install','/api/mac-app/open','/api/mac-app/mode','/api/mac-app/voice-control'}:
                 if self.server.device_auth or not ipaddress.ip_address(self.client_address[0]).is_loopback:return self._json({'error':'Diese Einrichtung direkt am Mac öffnen.'},403)
                 from . import mac_app
@@ -826,7 +853,7 @@ class Handler(BaseHTTPRequestHandler):
             if method=='POST' and path=='/api/device-ai/chat':
                 if set(body)-{'mode','text','history','profile'}:raise ValueError('Unbekannte Geräte-Chatfelder.')
                 mode=body.get('mode','jarvis')
-                if mode not in {'jarvis','astra','aeris'}:raise ValueError('Unbekannter Assistent.')
+                if mode not in {'jarvis','astra','aeris','qwen'}:raise ValueError('Unbekannter Assistent.')
                 from .video_call import answer
                 from .personal_profile import validate as validate_profile
                 personal=validate_profile(body['profile']) if 'profile' in body else None

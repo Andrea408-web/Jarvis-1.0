@@ -4,6 +4,7 @@ No signing bypass, startup service, model download or Internet connection is add
 The generated .app refers to this installation and its current Python interpreter.
 """
 import argparse
+import hashlib
 import json
 import os
 import platform
@@ -41,12 +42,15 @@ def _write(path,value):
 
 
 def status(data_dir=None,root=ROOT):
-    app=Path.home()/'Applications/Jarvis.app';installed=False
+    app=Path.home()/'Applications/Jarvis.app';installed=False;installed_revision=None
+    try:source_revision=hashlib.sha256((Path(root)/'backend/mac_app_host.js').read_bytes()).hexdigest()
+    except OSError:source_revision=None
     try:
         marker=json.loads((app/'Contents/Resources/jarvis-installation.json').read_text())
         installed=marker.get('marker')==MARKER and marker.get('root')==str(Path(root).resolve())
+        if installed:installed_revision=marker.get('host_sha256')
     except (OSError,ValueError):pass
-    info={'supported':platform.system()=='Darwin','installed':installed,'path':str(app),'running':False,'window_visible':False,
+    info={'supported':platform.system()=='Darwin','installed':installed,'path':str(app),'running':False,'window_visible':False,'update_required':bool(installed and (not source_revision or installed_revision!=source_revision)),
           'message':'Lokale App-Hülle um deine bestehende Jarvis-Engine. macOS-Freigaben und ein leistungsfähiges Modell bleiben getrennte Voraussetzungen.'}
     files=paths(data_dir,create=False)
     if info['supported']:
@@ -109,7 +113,9 @@ def install(destination=None,root=ROOT,data_dir=None):
     files=paths(data_dir);files['log'].touch(mode=0o600,exist_ok=True)
     config={'marker':MARKER,'root':str(root),'python':str(Path(sys.executable).resolve()),'url':'http://localhost:8765/index.html?native_app=1',**{name:str(path) for name,path in files.items()}}
     if data_dir is not None:config['data_dir']=str(Path(data_dir).resolve())
-    source=(root/'backend/mac_app_host.js').read_text(encoding='utf-8').replace('__JARVIS_CONFIG__',json.dumps(config,ensure_ascii=True))
+    host_source=(root/'backend/mac_app_host.js').read_bytes()
+    host_revision=hashlib.sha256(host_source).hexdigest()
+    source=host_source.decode('utf-8').replace('__JARVIS_CONFIG__',json.dumps(config,ensure_ascii=True))
     with tempfile.TemporaryDirectory(prefix='.jarvis-app-',dir=destination.parent) as temp:
         temp=Path(temp);script=temp/'host.js';script.write_text(source,encoding='utf-8');built=temp/'Jarvis.app'
         result=subprocess.run([str(compiler),'-s','-l','JavaScript','-o',str(built),str(script)],capture_output=True,timeout=45)
@@ -121,7 +127,7 @@ def install(destination=None,root=ROOT,data_dir=None):
         metadata.update(CFBundleName='Jarvis',CFBundleDisplayName='Jarvis',CFBundleIdentifier='local.jarvis.personal',NSMicrophoneUsageDescription='Jarvis verwendet das Mikrofon nur nach deiner Freigabe.',NSCameraUsageDescription='Jarvis sieht Kameraaufnahmen nur nach deiner Freigabe.',NSSpeechRecognitionUsageDescription='Spracheingabe ist freiwillig und hängt von macOS/WebKit ab.',NSAppleEventsUsageDescription='Explizit bestätigte Jarvis-Aufträge können andere lokale Apps bedienen.',NSHighResolutionCapable=True)
         metadata['NSAppTransportSecurity']={'NSAllowsLocalNetworking':True,'NSExceptionDomains':{'localhost':{'NSExceptionAllowsInsecureHTTPLoads':True,'NSIncludesSubdomains':False}}}
         with info.open('wb') as f:plistlib.dump(metadata,f)
-        resource=built/'Contents/Resources/jarvis-installation.json';resource.parent.mkdir(parents=True,exist_ok=True);resource.write_text(json.dumps({'marker':MARKER,'root':str(root)}));resource.chmod(0o600)
+        resource=built/'Contents/Resources/jarvis-installation.json';resource.parent.mkdir(parents=True,exist_ok=True);resource.write_text(json.dumps({'marker':MARKER,'root':str(root),'host_sha256':host_revision}));resource.chmod(0o600)
         # Info.plist/resource edits invalidate an existing applet seal. Re-seal
         # locally, without a Developer-ID, notarization or trust-policy changes.
         signer=Path('/usr/bin/codesign')

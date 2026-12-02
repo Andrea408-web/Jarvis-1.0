@@ -1,5 +1,5 @@
 """Mac app packaging/lifecycle contracts; no native macOS execution claim."""
-import json,plistlib,tempfile,unittest,shutil,subprocess
+import json,plistlib,tempfile,unittest,shutil,subprocess,hashlib
 from pathlib import Path
 from unittest.mock import Mock,patch
 from backend import mac_app
@@ -14,6 +14,16 @@ class MacAppTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Linux'),patch.object(mac_app,'running_server') as probe:
    data=Path(folder)/'not-created';status=mac_app.status(data);self.assertFalse(status['supported']);self.assertFalse(data.exists());probe.assert_not_called()
    with self.assertRaisesRegex(ValueError,'direkt auf deinem Mac'):mac_app.install(data_dir=data)
+
+ def test_stale_compiled_app_is_detected_after_source_update(self):
+  with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Linux'),patch.object(Path,'home',return_value=Path(folder)):
+   root=Path(folder)/'repo';(root/'backend').mkdir(parents=True);host=root/'backend/mac_app_host.js';host.write_text('host version 1')
+   app=Path(folder)/'Applications/Jarvis.app/Contents/Resources';app.mkdir(parents=True);marker=app/'jarvis-installation.json'
+   marker.write_text(json.dumps({'marker':mac_app.MARKER,'root':str(root)}))
+   self.assertTrue(mac_app.status(root=root)['installed']);self.assertTrue(mac_app.status(root=root)['update_required'])
+   marker.write_text(json.dumps({'marker':mac_app.MARKER,'root':str(root),'host_sha256':hashlib.sha256(host.read_bytes()).hexdigest()}))
+   self.assertFalse(mac_app.status(root=root)['update_required'])
+   host.write_text('host version 2');self.assertTrue(mac_app.status(root=root)['update_required'])
 
  def test_state_only_changes_ui_and_contains_no_credentials(self):
   with tempfile.TemporaryDirectory() as folder:
@@ -67,6 +77,6 @@ class MacAppTests(unittest.TestCase):
    with (target/'Contents/Info.plist').open('rb') as f:metadata=plistlib.load(f)
    self.assertEqual(metadata['CFBundleIdentifier'],'local.jarvis.personal');self.assertIn('NSMicrophoneUsageDescription',metadata);self.assertEqual(len(list(target.parent.glob('Jarvis.app.previous-*'))),1)
    self.assertEqual(metadata['NSAppTransportSecurity'],{'NSAllowsLocalNetworking':True,'NSExceptionDomains':{'localhost':{'NSExceptionAllowsInsecureHTTPLoads':True,'NSIncludesSubdomains':False}}})
-   marker=json.loads((target/'Contents/Resources/jarvis-installation.json').read_text());self.assertEqual(marker,{'marker':mac_app.MARKER,'root':str(root)})
+   marker=json.loads((target/'Contents/Resources/jarvis-installation.json').read_text());self.assertEqual(marker,{'marker':mac_app.MARKER,'root':str(root),'host_sha256':hashlib.sha256((root/'backend/mac_app_host.js').read_bytes()).hexdigest()})
 
 if __name__=='__main__':unittest.main()

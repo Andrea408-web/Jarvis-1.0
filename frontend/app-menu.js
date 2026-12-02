@@ -1,3 +1,5 @@
+import '/web-routines.js';
+import '/qwen-mode.js';
 import '/mac-desktop.js';
 import '/capabilities.js';
 /* Shared original symbols and source links. The former phone-shaped app launcher is retired. */

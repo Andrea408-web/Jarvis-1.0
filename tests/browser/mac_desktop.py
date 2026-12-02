@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as folder:
  class Driver:
   def execute(self,step):events.append(step)
  app.desktop.driver=Driver
- server=JarvisServer(('127.0.0.1',0),app);worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start();base='http://127.0.0.1:'+str(server.server_port)
+ server=JarvisServer(('127.0.0.1',0),app);worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start();base='http://localhost:'+str(server.server_port)
  try:
   with patch('backend.mac_app.status',return_value={'supported':True,'installed':False,'path':'/Applications/Jarvis.app','running':True,'window_visible':False}),patch('backend.input_access.status',return_value={'supported':True,'trusted':True,'message':'Maus- und Tastaturzugriff freigegeben.'}),patch('backend.desktop.resolve_app',return_value={'name':'Finder','bundle':'com.apple.finder'}),sync_playwright() as pw:
    browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=browser.new_page(viewport={'width':1280,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.route('https://**/*',lambda r:r.abort())

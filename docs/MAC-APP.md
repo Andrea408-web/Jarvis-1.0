@@ -22,6 +22,12 @@ Die App-Hülle ersetzt das Sprachmodell nicht und erweitert seine Fähigkeiten n
 
 Die bestehenden geprüften Computeraktionen bleiben erhalten. Ein sichtbares App-Fenster ist kein Nachweis einer ausgeführten Mausaktion. Normale Telefon- oder WhatsApp-Anrufe werden durch diese App nicht zu KI-Telefonaten; deren Gesprächston steht dem WebKit-Fenster nicht automatisch zur Verfügung. Angeforderte externe Website-Links dürfen sich in deinem normalen Browser öffnen.
 
+## Weißes oder nicht ladendes Fenster reparieren
+
+Die App verwendet jetzt `http://localhost:8765` mit einer auf `localhost` begrenzten macOS-HTTP-Ausnahme. Die normale TLS-Prüfung für externe Dienste bleibt aktiv. Native Lade-/Fehlertexte und die Knöpfe **Erneut laden** und **Im Browser öffnen** sind von der Web-Oberfläche getrennt. WebKit-Fehler, ein beendeter Web-Inhaltsprozess und eine ausbleibende Antwort der Oberfläche erhalten eine sichtbare Meldung. Der Browser öffnet sich erst nach deinem Klick.
+
+Nach dem Programmupdate die alte Jarvis.app mit **Cmd+Q** beenden. Im vorhandenen Jarvis-Ordner **Jarvis-App-einrichten.command** öffnen; dies baut die App-Hülle neu, ohne Modelle oder Stimmen zu laden. Danach die neue Jarvis.app starten. Nur die Python-/JavaScript-Dateien zu aktualisieren ändert die bereits kompilierte App-Hülle nicht. Alternativ im Jarvis-Ordner: `python3 -m backend.mac_app install`.
+
 ## Prüfstand
 
 Automatisierte Tests prüfen App-Paketaufbau mit simuliertem macOS-Compiler, Besitzprüfung vor dem Überschreiben, sichere Loopback-Verbindung, Wiederverwendung einer bestehenden Engine und Prozessbereinigung. Der hier verfügbare Cloud-Rechner ist Linux. Ein echter macOS-Build, WebKit-Sprachfreigaben, Gatekeeper und native Fensteraktivierung müssen direkt am Mac geprüft werden. Der Installer meldet Fehler statt eine fehlende App als eingerichtet auszugeben.

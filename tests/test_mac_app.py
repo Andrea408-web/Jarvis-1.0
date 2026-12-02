@@ -1,10 +1,15 @@
 """Mac app packaging/lifecycle contracts; no native macOS execution claim."""
-import json,plistlib,tempfile,unittest
+import json,plistlib,tempfile,unittest,shutil,subprocess
 from pathlib import Path
 from unittest.mock import Mock,patch
 from backend import mac_app
 
 class MacAppTests(unittest.TestCase):
+ @unittest.skipUnless(shutil.which('node'),'Node is needed for the simulated WebKit boundary')
+ def test_host_recovery_and_renderer_failures(self):
+  result=subprocess.run(['node','tests/mac_app_host_test.js'],cwd=mac_app.ROOT,capture_output=True,text=True,timeout=10)
+  self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+
  def test_non_mac_status_is_read_only_and_install_refuses(self):
   with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Linux'),patch.object(mac_app,'running_server') as probe:
    data=Path(folder)/'not-created';status=mac_app.status(data);self.assertFalse(status['supported']);self.assertFalse(data.exists());probe.assert_not_called()
@@ -61,6 +66,7 @@ class MacAppTests(unittest.TestCase):
     result=mac_app.install(target,root=root,data_dir=folder/'data');self.assertEqual(result['path'],str(target));mac_app.install(target,root=root,data_dir=folder/'data')
    with (target/'Contents/Info.plist').open('rb') as f:metadata=plistlib.load(f)
    self.assertEqual(metadata['CFBundleIdentifier'],'local.jarvis.personal');self.assertIn('NSMicrophoneUsageDescription',metadata);self.assertEqual(len(list(target.parent.glob('Jarvis.app.previous-*'))),1)
+   self.assertEqual(metadata['NSAppTransportSecurity'],{'NSAllowsLocalNetworking':True,'NSExceptionDomains':{'localhost':{'NSExceptionAllowsInsecureHTTPLoads':True,'NSIncludesSubdomains':False}}})
    marker=json.loads((target/'Contents/Resources/jarvis-installation.json').read_text());self.assertEqual(marker,{'marker':mac_app.MARKER,'root':str(root)})
 
 if __name__=='__main__':unittest.main()

@@ -107,7 +107,7 @@ def install(destination=None,root=ROOT,data_dir=None):
         if owned.get('marker')!=MARKER or owned.get('root')!=str(root):raise ValueError('Eine andere Jarvis-Installation liegt am Ziel. Bitte einen anderen Namen wählen.')
     destination.parent.mkdir(parents=True,exist_ok=True)
     files=paths(data_dir);files['log'].touch(mode=0o600,exist_ok=True)
-    config={'marker':MARKER,'root':str(root),'python':str(Path(sys.executable).resolve()),'url':URL+'/index.html?native_app=1',**{name:str(path) for name,path in files.items()}}
+    config={'marker':MARKER,'root':str(root),'python':str(Path(sys.executable).resolve()),'url':'http://localhost:8765/index.html?native_app=1',**{name:str(path) for name,path in files.items()}}
     if data_dir is not None:config['data_dir']=str(Path(data_dir).resolve())
     source=(root/'backend/mac_app_host.js').read_text(encoding='utf-8').replace('__JARVIS_CONFIG__',json.dumps(config,ensure_ascii=True))
     with tempfile.TemporaryDirectory(prefix='.jarvis-app-',dir=destination.parent) as temp:
@@ -119,6 +119,7 @@ def install(destination=None,root=ROOT,data_dir=None):
             with info.open('rb') as f:metadata=plistlib.load(f)
         except (OSError,ValueError,plistlib.InvalidFileException):raise ValueError('Das erstellte App-Paket ist unvollständig.') from None
         metadata.update(CFBundleName='Jarvis',CFBundleDisplayName='Jarvis',CFBundleIdentifier='local.jarvis.personal',NSMicrophoneUsageDescription='Jarvis verwendet das Mikrofon nur nach deiner Freigabe.',NSCameraUsageDescription='Jarvis sieht Kameraaufnahmen nur nach deiner Freigabe.',NSSpeechRecognitionUsageDescription='Spracheingabe ist freiwillig und hängt von macOS/WebKit ab.',NSAppleEventsUsageDescription='Explizit bestätigte Jarvis-Aufträge können andere lokale Apps bedienen.',NSHighResolutionCapable=True)
+        metadata['NSAppTransportSecurity']={'NSAllowsLocalNetworking':True,'NSExceptionDomains':{'localhost':{'NSExceptionAllowsInsecureHTTPLoads':True,'NSIncludesSubdomains':False}}}
         with info.open('wb') as f:plistlib.dump(metadata,f)
         resource=built/'Contents/Resources/jarvis-installation.json';resource.parent.mkdir(parents=True,exist_ok=True);resource.write_text(json.dumps({'marker':MARKER,'root':str(root)}));resource.chmod(0o600)
         # Info.plist/resource edits invalidate an existing applet seal. Re-seal

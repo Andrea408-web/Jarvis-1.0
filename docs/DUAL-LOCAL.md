@@ -1,5 +1,9 @@
 # JARVIS, QWEN und DUAL – lokal und nachvollziehbar
 
+## Ein gemeinsamer Kern
+
+Alle drei Modi verwenden denselben Arbeitsaufbau mit einem zentralen Energiekern und einem gemeinsamen Gespräch. DUAL zeigt einen einzigen Kreis: links Jarvis in Orange, rechts Qwen in Violett. Auch die normale Hauptansicht und der Fokusmodus verwenden diesen Renderer. Moduswechsel lösen eine kurze Partikel- und Überblendanimation aus; reduzierte Bewegung wird respektiert. Sprache, Gedächtnis, Werkzeugfreigaben und echte Auftragszustände bleiben erhalten.
+
 ## Benutzung
 
 Die drei Knöpfe **JARVIS MODE**, **QWEN MODE** und **DUAL MODE** stehen oben. „Öffne Dual Mode“ öffnet den gemeinsamen Arbeitsraum. Einzelne Modi haben eigene gespeicherte Gesprächsverläufe. Im Arbeitsraum einen Auftrag eingeben oder nach ausdrücklicher Browser-Mikrofonfreigabe sprechen.

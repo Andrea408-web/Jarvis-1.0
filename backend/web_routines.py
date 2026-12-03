@@ -8,7 +8,7 @@ import time
 from urllib.parse import urlsplit, urlunsplit, parse_qsl
 from .web_assistant import Page, fetch_public, public_url
 
-KINDS={'availability','change','reminder'}
+KINDS={'availability','change','reminder','contains'}
 
 
 def clean_url(value):
@@ -32,6 +32,8 @@ class WebRoutines:
                 interval_minutes INTEGER NOT NULL,enabled INTEGER NOT NULL,next_run REAL NOT NULL,
                 last_run REAL,state TEXT NOT NULL,message TEXT NOT NULL,digest TEXT NOT NULL,
                 history TEXT NOT NULL,revision INTEGER NOT NULL)''')
+            if 'contains_text' not in {r['name'] for r in db.execute('PRAGMA table_info(web_routines)')}:
+                db.execute("ALTER TABLE web_routines ADD COLUMN contains_text TEXT NOT NULL DEFAULT ''")
             # A previous process may have stopped mid-check. Do not invent a successful result.
             db.execute("UPDATE web_routines SET state='interrupted',message='Vorherige Prüfung wurde unterbrochen; noch kein Ergebnis.' WHERE state='running'")
 
@@ -58,16 +60,19 @@ class WebRoutines:
         return {'routines':items,'running':bool(self.worker and self.worker.is_alive()),'message':'Prüfungen laufen nur, solange der Jarvis-Server läuft. Öffentliche Seiten werden ohne Anmeldung gelesen; Erinnerungen klicken nichts an.'}
 
     def create(self,body):
-        if not isinstance(body,dict) or set(body)-{'title','url','kind','interval_minutes','approved'}:raise ValueError('Unbekannte Routinenfelder.')
+        if not isinstance(body,dict) or set(body)-{'title','url','kind','interval_minutes','approved','contains_text'}:raise ValueError('Unbekannte Routinenfelder.')
         if body.get('approved') is not True:raise ValueError('Bitte die wiederkehrende Routine ausdrücklich bestätigen.')
         title=body.get('title','Webseite prüfen');kind=body.get('kind','availability');interval=body.get('interval_minutes',60)
         if not isinstance(title,str) or not title.strip() or len(title)>100:raise ValueError('Bitte einen Titel mit höchstens 100 Zeichen angeben.')
-        if kind not in KINDS:raise ValueError('Nur Erreichbarkeit, Änderungen oder Erinnerung wählen.')
+        if kind not in KINDS:raise ValueError('Nur Erreichbarkeit, Änderungen, Textsuche oder Erinnerung wählen.')
+        needle=body.get('contains_text','')
+        if not isinstance(needle,str) or len(needle)>200 or kind=='contains' and not needle.strip():raise ValueError('Bitte für die Textprüfung 1 bis 200 Zeichen angeben.')
+        needle=needle.strip() if kind=='contains' else ''
         if isinstance(interval,bool) or not isinstance(interval,int) or not 5<=interval<=43200:raise ValueError('Intervall: mindestens 5 Minuten, höchstens 30 Tage.')
         url=clean_url(body.get('url'));now=self.clock();ident=secrets.token_hex(8)
         with self.lock,self.store._connect() as db:
             if db.execute('SELECT count(*) FROM web_routines').fetchone()[0]>=30:raise ValueError('Höchstens 30 Routinen. Bitte zuerst eine löschen.')
-            db.execute('INSERT INTO web_routines VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',(ident,title.strip(),url,kind,interval,1,now+interval*60,None,'scheduled','Gespeichert; noch nicht ausgeführt.','', '[]',0))
+            db.execute('INSERT INTO web_routines(id,title,url,kind,interval_minutes,enabled,next_run,last_run,state,message,digest,history,revision,contains_text) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',(ident,title.strip(),url,kind,interval,1,now+interval*60,None,'scheduled','Gespeichert; noch nicht ausgeführt.','', '[]',0,needle))
         return self.get(ident)
 
     def get(self,ident):
@@ -118,7 +123,10 @@ class WebRoutines:
                 page=Page();page.feed(html);text=' '.join(' '.join(page.text).split())
                 if not text:raise ValueError('Keine lesbare Seite.')
                 new_digest=hashlib.sha256(text.encode()).hexdigest()
-                if row['kind']=='change':
+                if row['kind']=='contains':
+                    state='matched' if ' '.join(row['contains_text'].casefold().split()) in text.casefold() else 'missing'
+                    message=('Gesuchter Text gefunden: ' if state=='matched' else 'Gesuchter Text nicht gefunden: ')+row['contains_text']+'. Das prüft den lesbaren Text, keine Produktverfügbarkeit oder Anmeldung.'
+                elif row['kind']=='change':
                     state='changed' if digest and digest!=new_digest else 'unchanged' if digest else 'baseline'
                     message={'changed':'Der öffentlich lesbare Seitentext hat sich geändert.','unchanged':'Keine Änderung im öffentlich lesbaren Seitentext.','baseline':'Erste lesbare Version gemerkt; noch kein Vergleich.'}[state]
                 else:message='Die öffentliche Webseite ist erreichbar. Ein angemeldeter Bot- oder Serverstatus wurde nicht geprüft.'
@@ -136,7 +144,7 @@ class WebRoutines:
 
 def draft(text):
     """Return an editable proposal; never create a schedule from model text alone."""
-    if not isinstance(text,str) or not re.search(r'\b(?:prüf\w*|überprüf\w*|kontrollier\w*|beobacht\w*|erinner\w*|verlänger\w*|erneuer\w*)\b',text,re.I):return None
+    if not isinstance(text,str) or not re.search(r'\b(?:prüf\w*|überprüf\w*|kontrollier\w*|beobacht\w*|schau\w*|guck\w*|sieh|erinner\w*|verlänger\w*|erneuer\w*)\b',text,re.I):return None
     if not re.search(r'\b(?:webseite|website|seite|bot[- ]?hosting|https?)\b|\.[a-z]{2,}/?',text,re.I):return None
     match=re.search(r'https://[^\s<>"\']+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:/[^\s<>"\']*)?',text,re.I)
     url=match.group(0).rstrip('.,!?)') if match else ''
@@ -151,5 +159,9 @@ def draft(text):
     elif re.search(r'\btäglich\b|jeden tag',text,re.I):interval=1440;proposed=False
     elif re.search(r'\bstündlich\b|jede stunde',text,re.I):interval=60;proposed=False
     kind='reminder' if re.search(r'erinner|verlänger|erneuer|klick|weiter',text,re.I) else 'change' if re.search(r'änder|neuigkeit',text,re.I) else 'availability'
+    needle=''
+    if re.search(r'\bob\b|text.*(?:enthält|finden|steht)',text,re.I):
+        kind='contains';quoted=re.search(r'[„"\']([^"\'“”]{1,200})["\'“”]',text)
+        needle=quoted[1].strip() if quoted else ''
     host=urlsplit(url).hostname or 'Webseite'
-    return {'title':host+' · '+{'reminder':'Erinnerung','change':'Änderungen','availability':'Erreichbarkeit'}[kind],'url':url,'kind':kind,'interval_minutes':min(43200,max(5,interval)),'interval_proposed':proposed,'needs_confirmation':True,'message':'Prüfe Link, Intervall und Aktion und bestätige im Routinenfenster. Anmeldung, Guthaben-Verlängerungen und Website-Klicks werden damit nicht automatisiert.'}
+    return {'title':host+' · '+{'reminder':'Erinnerung','change':'Änderungen','availability':'Erreichbarkeit','contains':'Textprüfung'}[kind],'url':url,'kind':kind,'contains_text':needle,'interval_minutes':min(43200,max(5,interval)),'interval_proposed':proposed,'needs_confirmation':True,'message':'Prüfe Link, Intervall und Aktion und bestätige im Routinenfenster. Anmeldung, Guthaben-Verlängerungen und Website-Klicks werden damit nicht automatisiert.'}

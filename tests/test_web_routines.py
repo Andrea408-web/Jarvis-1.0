@@ -27,6 +27,17 @@ class RoutineTests(unittest.TestCase):
  def test_reminders_never_read_or_click_and_web_opt_out_blocks_checks(self):
   task=self.create(kind='reminder',url='https://bot-hosting.net/');result=self.tasks.run_now(task['id']);self.assertEqual(result['state'],'reminder');self.reader.assert_not_called()
   check=self.create();self.store.update_settings({'web_enabled':False});result=self.tasks.run_now(check['id']);self.assertEqual(result['state'],'blocked');self.reader.assert_not_called()
+ def test_contains_checks_actual_text_and_persists_criterion(self):
+  task=self.create(kind='contains',contains_text='WIEDER verfügbar')
+  self.reader.return_value=('<h1>Wieder verfügbar</h1>','https://example.com/')
+  self.assertEqual(self.tasks.run_now(task['id'])['state'],'matched')
+  self.reader.return_value=('<h1>Ausverkauft</h1>','https://example.com/')
+  self.assertEqual(self.tasks.run_now(task['id'])['state'],'missing')
+  self.assertEqual(WebRoutines(Store(self.temp.name),self.reader).get(task['id'])['contains_text'],'WIEDER verfügbar')
+  with self.assertRaises(ValueError):self.create(kind='contains',contains_text='')
+ def test_contains_draft_keeps_quoted_condition_for_human_review(self):
+  value=draft('Prüfe https://example.com alle 10 Minuten ob „wieder verfügbar“ da steht')
+  self.assertEqual(value['kind'],'contains');self.assertEqual(value['contains_text'],'wieder verfügbar');self.assertEqual(value['interval_minutes'],10);self.assertEqual(self.tasks.list()['routines'],[])
  def test_access_failure_is_a_recorded_error_not_server_success(self):
   task=self.create();self.reader.side_effect=ValueError('hidden provider details');result=self.tasks.run_now(task['id']);self.assertEqual(result['state'],'error');self.assertNotIn('hidden provider details',str(result));self.assertEqual(len(result['history']),1)
  def test_local_and_credential_urls_and_intervals_rejected_before_network(self):

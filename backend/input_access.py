@@ -24,6 +24,35 @@ def status():
  except OSError:trusted=False
  return {'supported':True,'trusted':trusted,'message':'Maus- und Tastaturzugriff freigegeben.' if trusted else 'Am Mac: Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen → Terminal bzw. Python erlauben. Danach Jarvis neu starten. Für benannte Schaltflächen kann zusätzlich Automation → System Events nötig sein.'}
 
+INSPECT_SCRIPT='''function run(argv) {
+ var procs=Application('System Events').applicationProcesses.whose({bundleIdentifier:argv[0]})();
+ if(!procs.length)throw Error('Die App läuft noch nicht. Bitte zuerst öffnen.');
+ var controls=[],visited=0;
+ function visit(node,depth){if(depth>7||visited++>600||controls.length>=60)return;
+  try {var role=node.role();if(role==='AXSecureTextField')return;
+   if(['AXButton','AXMenuItem','AXCheckBox','AXRadioButton','AXLink','AXPopUpButton','AXMenuButton','AXTextField','AXStaticText','AXWindow'].indexOf(role)>=0){
+    var label='';try{label=String(node.name()||node.description()||'');}catch(e){}
+    if(label.trim())controls.push({role:role,label:label.trim().slice(0,120)});
+   }}catch(e){}
+  try{node.uiElements().forEach(function(child){visit(child,depth+1);});}catch(e){}
+ }visit(procs[0],0);return JSON.stringify({controls:controls});
+}'''
+
+def inspect_app(name):
+ if platform.system()!='Darwin':raise ValueError('App-Oberflächen können nur auf deinem verbundenen Mac gelesen werden.')
+ from .desktop import resolve_app
+ app=resolve_app(name)
+ if not status()['trusted']:raise ValueError(status()['message'])
+ try:result=subprocess.run(['/usr/bin/osascript','-l','JavaScript','-e',INSPECT_SCRIPT,'--',app['bundle']],capture_output=True,text=True,timeout=12)
+ except (OSError,subprocess.SubprocessError):raise ValueError('Die App-Oberfläche hat nicht geantwortet.') from None
+ if result.returncode:raise ValueError('Die App-Oberfläche ist nicht verfügbar. Öffne die App und prüfe macOS → Datenschutz → Bedienungshilfen und Automation → System Events.')
+ try:
+  data=json.loads(result.stdout)
+  if not isinstance(data,dict) or not isinstance(data.get('controls'),list) or len(data['controls'])>60:raise ValueError()
+  if any(not isinstance(c,dict) or set(c)!={'role','label'} or any(not isinstance(v,str) or len(v)>150 for v in c.values()) for c in data['controls']):raise ValueError()
+ except (ValueError,TypeError):raise ValueError('Die App lieferte keine gültigen Oberflächendaten.') from None
+ return {'app':app['name'],'controls':data['controls'],'reply':'Sichtbare Beschriftungen gelesen; keine Eingaben, Klicks oder Passwortwerte ausgelesen. Für Aktionen einen Desktop-Ablauf vorbereiten und bestätigen.'}
+
 def label_point(bundle,label):
  try:result=subprocess.run(['/usr/bin/osascript','-l','JavaScript','-e',LABEL_SCRIPT,'--',bundle,label],capture_output=True,text=True,timeout=12)
  except (OSError,subprocess.SubprocessError):raise ValueError('Die App-Oberfläche konnte nicht gelesen werden.') from None

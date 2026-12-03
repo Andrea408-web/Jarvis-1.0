@@ -13,6 +13,7 @@ fixture={'url':'https://example.com/form','title':'Kontaktformular','window_id':
 with tempfile.TemporaryDirectory() as folder:
  app=Application(folder);app.store.update_settings({'voice_enabled':False,'ai_provider':'llamacpp'});actions=[];models=[]
  def native(payload):
+  if payload.get('operation')=='tabs':return {'tabs':[{k:fixture[k] for k in ('window_id','url','title')}|{'tab_index':0}]}
   if payload.get('action'):actions.append(payload);return {'ok':True,'message':'Text ins bestätigte Feld eingetragen.'}
   return copy.deepcopy(fixture)
  app.browser_workspace.transport=native

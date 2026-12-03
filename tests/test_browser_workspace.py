@@ -62,3 +62,13 @@ class BrowserTests(unittest.TestCase):
  def test_reconnecting_revokes_previous_plan_even_on_same_page(self):
   self.connect();p=self.plan();self.connect()
   with self.assertRaises(ValueError):self.browser.execute(p['id'],True,'one')
+ def test_selected_tab_is_bound_to_reads_and_writes(self):
+  page={**copy.deepcopy(PAGE),'tab_index':3};self.native.return_value=page
+  target={k:page[k] for k in ('window_id','tab_index','url')}
+  self.browser.connect({'approved':True,**target},'one');self.native.assert_called_once_with(target)
+  self.plan();self.assertEqual(self.native.call_args.args[0]['tab_index'],3)
+  self.native.return_value={**page,'tab_index':2}
+  with self.assertRaises(ValueError):self.browser.connect({'approved':True,**target},'one')
+ def test_tab_list_omits_private_urls_and_secret_query_links(self):
+  self.native.return_value={'tabs':[{'window_id':42,'tab_index':i,'title':'Tab','url':url}for i,url in enumerate(['https://example.com/','https://127.0.0.1/','https://example.com/?token=secret'])]}
+  self.assertEqual(len(self.browser.tabs()['tabs']),1)

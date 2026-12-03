@@ -33,12 +33,12 @@ with tempfile.TemporaryDirectory() as folder:
    page.screenshot(path=str(root/'artifacts/jarvis-dual-local.png'))
    memory=page.evaluate("async()=>{await JarvisBridge.api('/api/dual-assistants/memory',{method:'POST',body:JSON.stringify({scope:'qwen',text:'Ich mag kurze Erklärungen.'})});return await JarvisBridge.api('/api/dual-assistants/memory');}")
    assert memory['items'][0]['scope']=='qwen'
-   page.get_by_role('button',name='Gespräch mit beiden Stimmen anhören',exact=True).click();page.wait_for_function('()=>!!JarvisBridge.voiceActivity().speaking');page.wait_for_timeout(2500);assert spoken==['jarvis','qwen','jarvis'],spoken;assert not page.evaluate('JarvisBridge.voiceActivity().speaking');app.voice.transport.assert_not_called()
+   page.get_by_role('button',name='Gemeinsame Antwort anhören',exact=True).click();page.wait_for_function('()=>!!JarvisBridge.voiceActivity().speaking');page.wait_for_timeout(2500);assert spoken==['qwen'],spoken;assert not page.evaluate('JarvisBridge.voiceActivity().speaking');app.voice.transport.assert_not_called()
    for dialog in page.locator('dialog[open]').all():dialog.evaluate('d=>d.close()')
    doc=page.evaluate("async content=>await JarvisBridge.api('/api/local-tools/document',{method:'POST',body:JSON.stringify({name:'wartung.txt',content,assistant:'qwen',question:'Was steht darin?'})})",base64.b64encode('Wartung: Morgen Filter reinigen.'.encode()).decode());assert 'Filter reinigen' in doc['preview'];assert doc['local'] and not doc['stored']
    briefing=page.evaluate("async()=>await JarvisBridge.api('/api/daily-briefing/run',{method:'POST',body:'{}'})");assert briefing['created_at'] and 'reminders'in briefing
    blocked=page.evaluate("async()=>{try{await JarvisBridge.api('/api/settings',{method:'PUT',body:JSON.stringify({voice_engine:'elevenlabs',elevenlabs_enabled:true})});return false;}catch(e){return e.message;}}")
    assert 'deaktiviert'in blocked;app.voice.transport.assert_not_called();assert not errors,errors;browser.close()
-  print('PASS: real sequential dual jobs and tools, independent persisted memory, actor-specific ordered WAV playback, local document extraction/summary and briefing, no paid voice route. Model/WAV fixtures; no real Mac inference or audio quality claim.')
+  print('PASS: real sequential dual jobs and tools, independent persisted memory, one common dual WAV voice, local document extraction/summary and briefing, no paid voice route. Model/WAV fixtures; no real Mac inference or audio quality claim.')
  finally:
   server.shutdown();server.server_close();thread.join(2);app.desktop.stop();app.office.stop();app.workshop.stop();app.studio_bridge.stop()

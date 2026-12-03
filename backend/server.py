@@ -102,6 +102,8 @@ class Application:
         from .qwen_voice import QwenVoice,QwenVoiceSetup
         self.qwen_voice=QwenVoice(self.store.data_dir);self.qwen_voice.lock=self.natural_voice.lock
         self.qwen_voice_setup=QwenVoiceSetup(self)
+        from .dual_voice import DualVoice
+        self.dual_voice=DualVoice(self)
         from .assistant_tools import ToolRegistry
         from .dual_assistants import DualAssistants
         from .daily_briefing import DailyBriefings
@@ -581,6 +583,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._headers(200,'image/png',len(data));return self.wfile.write(data)
             if path == '/api/desktop/model':
                 data=app.desktop.model_file();self._headers(200,'application/octet-stream',len(data));return self.wfile.write(data)
+            if path=='/api/browser-workspace/tabs':
+                if self.server.device_auth or not ipaddress.ip_address(self.client_address[0]).is_loopback:return self._json({'error':'Browser-Tabs direkt am Mac auswählen.'},403)
+                return self._json(app.browser_workspace.tabs())
             if path=='/api/browser-workspace/status':return self._json(app.browser_workspace.status(self._assistant_owner()))
             if path=='/api/dual-assistants/status':return self._json(app.dual_assistants.status(self._assistant_owner()))
             if path=='/api/dual-assistants/jobs':return self._json({'jobs':app.dual_assistants.list(self._assistant_owner())})
@@ -725,11 +730,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(qwen_runtime.select_profile(body['profile']))
                 return self._json(app.qwen_voice_setup.start(body),202)
             if path=='/api/assistant-speech/cancel' and method=='POST':
-                if set(body)!={'id','actor'} or body['actor'] not in {'jarvis','qwen'}:raise ValueError('Sprachkennung und Assistent angeben.')
-                return self._json((app.qwen_voice if body['actor']=='qwen' else app.natural_voice).cancel(body['id']))
+                if set(body)!={'id','actor'} or body['actor'] not in {'jarvis','qwen','dual'}:raise ValueError('Sprachkennung und Assistent angeben.')
+                return self._json((app.dual_voice if body['actor']=='dual' else app.qwen_voice if body['actor']=='qwen' else app.natural_voice).cancel(body['id']))
             if path=='/api/assistant-speech' and method=='POST':
-                if set(body)-{'text','preset','id','background','actor'} or body.get('actor') not in {'jarvis','qwen'}:raise ValueError('Gültigen Assistenten und Sprachtext angeben.')
-                voice=app.qwen_voice if body['actor']=='qwen' else app.natural_voice
+                if set(body)-{'text','preset','id','background','actor'} or body.get('actor') not in {'jarvis','qwen','dual'}:raise ValueError('Gültigen Assistenten und Sprachtext angeben.')
+                voice=app.dual_voice if body['actor']=='dual' else app.qwen_voice if body['actor']=='qwen' else app.natural_voice
                 audio=voice.synthesize(body.get('text'),body.get('preset','jarvis'),request_id=body.get('id'),background=body.get('background',False));self._headers(200,'audio/wav',len(audio));return self.wfile.write(audio)
 
             if path=='/api/web-routines' and method=='POST':return self._json(app.web_routines.create(body),201)

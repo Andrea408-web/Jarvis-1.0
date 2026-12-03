@@ -1,10 +1,16 @@
 import json,tempfile,unittest
 from unittest.mock import Mock,patch
-from backend.input_access import label_point,status,frontmost
+from backend.input_access import label_point,status,frontmost,inspect_app
 from backend.server import Application
 from backend.desktop import MacInput
 
 class InputAccessTests(unittest.TestCase):
+ def test_app_inspection_requires_permission_and_returns_only_labels(self):
+  with patch('backend.input_access.platform.system',return_value='Darwin'),patch('backend.desktop.resolve_app',return_value={'name':'Notizen','bundle':'com.apple.Notes'}),patch('backend.input_access.status',return_value={'trusted':False,'message':'Freigabe fehlt'}),patch('backend.input_access.subprocess.run')as run:
+   with self.assertRaisesRegex(ValueError,'Freigabe fehlt'):inspect_app('Notizen')
+   run.assert_not_called()
+  with patch('backend.input_access.platform.system',return_value='Darwin'),patch('backend.desktop.resolve_app',return_value={'name':'Notizen','bundle':'com.apple.Notes'}),patch('backend.input_access.status',return_value={'trusted':True}),patch('backend.input_access.subprocess.run',return_value=Mock(returncode=0,stdout='{"controls":[{"role":"AXButton","label":"Neue Notiz"}]}'))as run:
+   data=inspect_app('Notizen');self.assertEqual(data['controls'][0]['label'],'Neue Notiz');self.assertEqual(run.call_args.args[0][-1],'com.apple.Notes');self.assertNotIn('value',data['controls'][0])
  def test_labels_are_data_and_ambiguous_or_missing_controls_are_rejected(self):
   with patch('backend.input_access.subprocess.run',return_value=Mock(returncode=0,stdout=json.dumps([{'x':100,'y':200}]))) as run:
    self.assertEqual(label_point('com.apple.finder','Speichern "Test"'),{'x':100,'y':200});self.assertEqual(run.call_args.args[0][-2:],['com.apple.finder','Speichern "Test"'])

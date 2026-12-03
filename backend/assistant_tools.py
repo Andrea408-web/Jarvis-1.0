@@ -16,10 +16,15 @@ class ToolRegistry:
    {'name':'web_read','description':'Eine konkrete öffentliche HTTPS-Webseite tatsächlich lesen, etwa nach einer Suche.','parameters':schema({'url':{'type':'string','maxLength':2200}},['url'])},
    {'name':'browser_inspect','description':'Den vom Nutzer ausdrücklich verbundenen Safari-Tab und sichtbare Bedienelemente lesen. Keine Passwörter oder Feldwerte. Zuerst vor einer Browseraktion verwenden.','parameters':schema({},[])},
    {'name':'browser_prepare','description':'Genau einen Klick oder eine Texteingabe auf dem zuvor gelesenen Safari-Tab vorbereiten. Nur echte ref aus browser_inspect verwenden. Ausführung erst nach menschlicher Bestätigung. Bei click text leer lassen.','parameters':schema({'action':{'type':'string','enum':['click','fill']},'ref':{'type':'string','maxLength':8},'text':{'type':'string','maxLength':2000}},['action','ref','text'])},
-   {'name':'routines_status','description':'Tatsächlich gespeicherte Website-Prüfungen samt Ergebnissen und Zeitplan lesen.','parameters':schema({},[])}
+   {'name':'routines_status','description':'Tatsächlich gespeicherte Website-Prüfungen samt Ergebnissen und Zeitplan lesen.','parameters':schema({},[])},
+   {'name':'app_inspect','description':'Beschriftungen und Bedienelemente einer bereits geöffneten Mac-App lesen. Braucht Bedienungshilfen. Danach desktop_prepare für einen bestätigten Klick auf eine gelesene Beschriftung verwenden.','parameters':schema({'app':{'type':'string','minLength':1,'maxLength':80}},['app'])}
   ]
  def execute(self,name,args,owner='local'):
   if not isinstance(args,dict):raise ValueError('Werkzeugargumente müssen ein Objekt sein.')
+  if name=='app_inspect':
+   if set(args)!={'app'} or not isinstance(args['app'],str) or not 1<=len(args['app'])<=80:raise ValueError('Bitte eine konkrete App nennen.')
+   from .input_access import inspect_app
+   return inspect_app(args['app'])
   if name in {'browser_inspect','routines_status'}:
    if args:raise ValueError('Dieses Werkzeug benötigt keine Argumente.')
    if name=='browser_inspect':return self.app.browser_workspace.inspect(owner)

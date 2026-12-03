@@ -685,6 +685,10 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:raise ValueError('Ungültige Dateigröße.') from None
                 return self._json({'assets':app.video_editor.upload(self.rfile,length,unquote(self.headers.get('X-Video-Name','clip.mp4')))})
             body = self._body()
+            if path=='/api/assistant-mode' and method=='POST':
+                if set(body)!={'mode'}:raise ValueError('Bitte nur die gewünschte Ansicht angeben.')
+                from .qwen_mode import select
+                return self._json(select(app,body['mode']))
             if path in {'/api/browser-workspace/connect','/api/browser-workspace/disconnect','/api/browser-workspace/execute'} and method=='POST':
                 if self.server.device_auth or not ipaddress.ip_address(self.client_address[0]).is_loopback:return self._json({'error':'Browserverbindung und Klicks bitte direkt am Mac bestätigen.'},403)
                 owner=self._assistant_owner()

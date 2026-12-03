@@ -3,7 +3,7 @@
 window.HUDCore={draw(canvas,time=0,{mode='jarvis',working=false,speaking=false}={}){
  if(mode==='qwen'&&window.JarvisQwen){JarvisQwen.draw(canvas,time);return;}
  const c=canvas.getContext('2d');if(!c)return;const w=canvas.width,h=canvas.height,s=Math.min(w,h)/800,t=matchMedia('(prefers-reduced-motion:reduce)').matches?0:time;
- const rgb=mode==='astra'?'100,202,255':mode==='aeris'?'92,225,155':'255,191,66';const ink=(a=1)=>`rgba(${rgb},${a})`;
+ const rgb=mode==='qwen-core'?'183,139,255':mode==='astra'?'100,202,255':mode==='aeris'?'92,225,155':'255,191,66';const ink=(a=1)=>`rgba(${rgb},${a})`;
  c.clearRect(0,0,w,h);c.save();c.translate(w/2,h/2);c.scale(s,s);
  if(mode==='jarvis'){const housing=c.createRadialGradient(-55,-80,20,0,0,294);housing.addColorStop(0,'#171717');housing.addColorStop(.65,'#0c0c0d');housing.addColorStop(1,'#080808');c.fillStyle=housing;c.beginPath();c.arc(0,0,291,0,Math.PI*2);c.fill();}
  const halo=c.createRadialGradient(0,0,10,0,0,380);halo.addColorStop(0,ink(.1));halo.addColorStop(.55,ink(.035));halo.addColorStop(1,ink(0));c.fillStyle=halo;c.fillRect(-400,-400,800,800);

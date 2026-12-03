@@ -15,4 +15,4 @@ def select(app):
  state=status()
  if not state.get('ok'):raise ValueError(state.get('message') or 'Die lokale Qwen-Engine läuft noch nicht. Bitte Jarvis mit der lokalen KI starten.')
  app.store.update_settings({'assistant_identity':'qwen','ai_provider':'llamacpp','cloud_enabled':False})
- return {'reply':'Qwen ist ausgewählt, Sir. Textantworten werden von deiner vorhandenen lokalen KI berechnet. Werkzeuge und Berechtigungen bleiben dieselben; eine Online-Stimme wäre weiterhin ein separater Dienst.','view':'qwen','proposals':[],'pending':None,'local_model':Path(model).name}
+ return {'reply':'Qwen ist ausgewählt, Sir. Textantworten werden von deiner vorhandenen lokalen KI berechnet. Du kannst mit mir recherchieren, den verbundenen Safari-Tab lesen und bestätigte Browser- oder Mac-Aktionen vorbereiten. Meine Stimme bleibt lokal.','view':'qwen','proposals':[],'pending':None,'local_model':Path(model).name}

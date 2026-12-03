@@ -84,6 +84,16 @@ class DualTests(unittest.TestCase):
   def execute(name,args,owner):
    self.assertFalse(self.app.chat_lock.locked());self.assertEqual(owner,'one');return {'ok':True,'free_memory_mb':1234}
   registry.execute.side_effect=execute;data=self.run_job();self.assertEqual(data['status'],'completed');self.assertEqual(len(self.calls),2);registry.execute.assert_called_once_with('system_status',{},'one');self.assertEqual(data['tools'][0]['result']['free_memory_mb'],1234);self.assertEqual(data['execution'],'read_only_tools');self.assertIn('1234',self.calls[1]['messages'][-1]['content']);self.assertIn('response_format',self.calls[0])
+ def test_followup_tool_uses_real_evidence_and_stops_before_confirmation(self):
+  registry=self.registry();registry.max_steps=3
+  registry.catalogue.return_value=[{'name':'browser_inspect','parameters':{'type':'object','properties':{},'additionalProperties':False}},{'name':'browser_prepare','parameters':{'type':'object','properties':{'ref':{'type':'string'}},'required':['ref'],'additionalProperties':False}}]
+  self.answers=[json.dumps({'tool':'browser_inspect','args':{}}),json.dumps({'tool':'browser_prepare','args':{'ref':'5'}}),'Sir, der Klick ist nur vorbereitet.']
+  registry.execute.side_effect=[{'controls':[{'ref':'5','label':'Weiter'}]},{'requires_confirmation':True,'browser':{'id':'p'}}]
+  data=self.run_job('qwen');self.assertEqual(data['status'],'completed');self.assertEqual(len(data['tools']),2);self.assertEqual(data['execution'],'proposal_only');self.assertEqual(len(self.calls),3);self.assertIn('Weiter',self.calls[1]['messages'][-1]['content'])
+ def test_identical_followup_is_not_executed_twice(self):
+  registry=self.registry();registry.max_steps=3;registry.catalogue.return_value=[{'name':'web_read','parameters':{'type':'object','properties':{'url':{'type':'string'}},'required':['url'],'additionalProperties':False}}]
+  choice=json.dumps({'tool':'web_read','args':{'url':'https://example.com/'}});self.answers=[choice,choice,'Sir, die Quelle ist gelesen.'];registry.execute.return_value={'reply':'Quelle'}
+  data=self.run_job('qwen');self.assertEqual(data['status'],'completed');registry.execute.assert_called_once();self.assertEqual(len(data['tools']),1)
  def test_no_tool_decision_does_not_execute_and_still_produces_actual_answer(self):
   registry=self.registry();self.answers=[json.dumps({'tool':'none','args':{}}),'Sir, eine reine Textantwort.'];data=self.run_job('qwen');self.assertEqual(data['status'],'completed');self.assertEqual(data['tools'],[]);registry.execute.assert_not_called();self.assertEqual(data['messages'][0]['actor'],'qwen')
  def test_unknown_or_malformed_tool_selection_never_executes(self):

@@ -23,6 +23,8 @@ with tempfile.TemporaryDirectory() as folder:
             page.goto('http://localhost:' + str(server.server_port))
             page.wait_for_function('()=>!!window.JarvisDual&&!!window.JarvisAssistantCore')
             page.locator('#dual-mode-open').click()
+            assert page.locator('dialog[open]').count() == 0
+            page.evaluate("JarvisDual.details('dual')")
             page.locator('#dual-core[data-mode=dual]').wait_for()
             assert page.locator('#dual-assistants canvas:visible').count() == 1
             for mode in ['jarvis', 'qwen', 'dual', 'jarvis', 'dual']:

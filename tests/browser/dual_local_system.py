@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as folder:
  try:
   with sync_playwright()as pw:
    browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--autoplay-policy=no-user-gesture-required']);page=browser.new_page(viewport={'width':1440,'height':1100});errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.route('https://**/*',lambda r:r.abort())
-   page.goto(base);page.wait_for_function('()=>!!JarvisDual&&!!JarvisLocalTools&&!!JarvisAssistantSetup&&!!JarvisBridge');page.locator('#dual-mode-open').click();page.locator('#dual-assistants[open]').wait_for()
+   page.goto(base);page.wait_for_function('()=>!!JarvisDual&&!!JarvisLocalTools&&!!JarvisAssistantSetup&&!!JarvisBridge');page.evaluate("JarvisDual.details('dual')");page.locator('#dual-assistants[open]').wait_for()
    page.evaluate("()=>JarvisDual.submit('Prüfe meinen Rechner und plane die Wartung.')")
    page.wait_for_function("async()=>{const r=await JarvisBridge.api('/api/dual-assistants/jobs');return r.jobs.some(j=>j.status==='completed');}")
    page.locator('#dual-results article[data-actor=qwen]').wait_for();job=page.evaluate("async()=>(await JarvisBridge.api('/api/dual-assistants/jobs')).jobs[0]");assert job['status']=='completed';assert [m['actor']for m in job['messages']if m['phase']!='tool_selection']==['jarvis','qwen','jarvis'];assert job['tools'][0]['name']=='system_status';assert len(calls)==4

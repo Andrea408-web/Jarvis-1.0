@@ -80,7 +80,17 @@ class QwenVoiceSetup:
    self.state={'state':'running','message':'Karlsson wird geprüft und für Qwen eingerichtet (67 MB). Jarvis-Stimme bleibt erhalten.'};self.worker=threading.Thread(target=self._run,daemon=True);self.worker.start();return dict(self.state)
  def _run(self):
   try:
-   voice=install(self.app.store.data_dir);voice.lock=self.app.natural_voice.lock;self.app.qwen_voice=voice
-   with self.lock:self.state={'state':'done','message':'Qwens eigene lokale Stimme ist eingerichtet. Du kannst sie jetzt testen.'}
+   source=nv.NaturalVoice(self.app.store.data_dir)
+   try:record=source.verify();compact=record.get('setup_profile')=='compact-under-100mb'
+   except (OSError,ValueError,TypeError,KeyError):compact=True
+   if compact:
+    from .small_voice_setup import install as compact_install
+    def progress(message):
+     with self.lock:self.state={'state':'running','message':message}
+    voice=compact_install(self.app.store.data_dir,progress)
+    self.app.natural_voice.record=None;self.app.natural_voice.signatures=None
+   else:voice=install(self.app.store.data_dir)
+   voice.lock=self.app.natural_voice.lock;self.app.qwen_voice=voice
+   with self.lock:self.state={'state':'done','message':'Fertig. Jarvis, Qwen und Dual können jetzt sprechen.'}
   except Exception as e:
-   with self.lock:self.state={'state':'error','message':str(e) if isinstance(e,ValueError) else 'Qwens Stimme konnte nicht eingerichtet werden. Jarvis-Stimme bleibt erhalten.'}
+   with self.lock:self.state={'state':'error','message':str(e) if isinstance(e,ValueError) else 'Die Einrichtung wurde unterbrochen. Bitte erneut auf Stimmen fertig einrichten tippen.'}

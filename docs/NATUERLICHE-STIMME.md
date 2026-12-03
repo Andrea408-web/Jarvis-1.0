@@ -1,5 +1,7 @@
 # Mini-Hub und natürlichere Stimme nachrüsten – vorhandenes Jarvis behalten
 
+Aktuell: **JARVIS-Einfach-Update.zip** entpacken und **JARVIS-Einfach-einrichten.command** öffnen. Dieser eine Helfer aktualisiert das vorhandene Projekt und richtet fehlende Stimmen automatisch ein. Update und Sprachdownloads bleiben zusammen unter 100 MB. Vorhandene Stimmen werden wiederverwendet; kein zusätzliches Text-KI-Modell wird geladen. Die folgenden Einzelanleitungen beschreiben ältere Einrichtungen.
+
 ## Jarvis behält Thorsten, Qwen erhält eine separate Stimme
 
 Die aktuelle Version verwendet kostenlose lokale Stimmen. Online-Sprachausgabe ist deaktiviert. Jarvis' Thorsten-Dateien bleiben erhalten. Nur Qwen kann unter **Lokale Einrichtung** Miro nachrüsten (67 MB, private/nicht kommerzielle Nutzung gemäß CC BY-NC-SA 4.0). Keine zusätzliche App oder Sprach-API. Im DUAL MODE werden die echten Beiträge nacheinander abgespielt. [Bedienung, Lizenz und Grenzen](DUAL-LOCAL.md).

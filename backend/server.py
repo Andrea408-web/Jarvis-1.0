@@ -161,11 +161,12 @@ class Application:
         if platform.system()!='Darwin':raise ValueError('Thorsten bitte auf deinem Mac einrichten.')
         with self.voice_install_lock:
             if self.voice_install_state['state']=='running':return dict(self.voice_install_state)
-            self.voice_install_state={'state':'running','message':'Thorsten wird eingerichtet. Einmalig ungefähr 100–104 MB, falls das Paket fehlt. Terminal geöffnet lassen.'}
+            self.voice_install_state={'state':'running','message':'Stimmen werden eingerichtet. Der Download bleibt unter 100 MB. Dieses Fenster geöffnet lassen.'}
         def worker():
             try:
-                from .natural_voice import install
-                voice=install(self.store.data_dir)
+                from .small_voice_setup import install
+                secondary=install(self.store.data_dir)
+                voice=NaturalVoice(self.store.data_dir);voice.verify();self.qwen_voice=secondary
                 if not voice.status()['installed']:raise ValueError('Thorsten konnte nicht geprüft werden.')
                 self.natural_voice=voice
                 if hasattr(self,'qwen_voice'):self.qwen_voice.lock=voice.lock
@@ -600,7 +601,7 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/api/qwen-runtime/status':
                 from .qwen_runtime import status
                 return self._json({**status(),'installation':app.model_setup.status()})
-            if path=='/api/qwen-voice/status':return self._json({**app.qwen_voice.status(),'installation':app.qwen_voice_setup.status()})
+            if path=='/api/qwen-voice/status':return self._json({**app.qwen_voice.status(),'engine_ready':app.natural_voice.status()['installed'],'download_limit_bytes':98000000,'installation':app.qwen_voice_setup.status()})
             if path=='/api/public-cameras':
                 from .public_cameras import catalogue
                 return self._json(catalogue())

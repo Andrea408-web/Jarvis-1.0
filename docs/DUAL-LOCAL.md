@@ -12,7 +12,7 @@ DUAL führt reale lokale Modellanfragen nacheinander aus: gegebenenfalls Werkzeu
 
 ## Einzelstimmen und ein echter Dual-Mix
 
-Jarvis behält seine bestehenden Thorsten-Dateien und seine bisherige Einzelstimme. Qwen verwendet jetzt **Karlsson low**, einen anderen deutschen Sprecher. Nach dem Update unter **Lokale Einrichtung → Karlsson einrichten / wechseln** einmalig ungefähr **67,1 MB** laden. Die vorhandene verifizierte Sprachengine wird wiederverwendet; keine zusätzliche App, keine Sprach-API. Alte Miro-Dateien werden nicht als Karlsson ausgegeben und bleiben für eine Rücksicherung erhalten.
+Jarvis behält seine bestehenden Thorsten-Dateien und seine bisherige Einzelstimme. Qwen verwendet jetzt **Karlsson low**, einen anderen deutschen Sprecher. Am einfachsten **JARVIS-Einfach-Update.zip** entpacken und **JARVIS-Einfach-einrichten.command** öffnen: Diese eine Datei aktualisiert das vorhandene Projekt und richtet fehlende Stimmen automatisch ein. Alternativ nach einem reinen Programmupdate auf **Stimmen startklar → Stimmen fertig einrichten** tippen. Vorhandene Dateien werden wiederverwendet; mit vorhandener Sprachengine werden ungefähr **67,1 MB** geladen. Fehlt die Engine, installiert derselbe Knopf kompakte, verifizierte Thorsten-/Karlsson-Pakete und die passende Engine. Die Summe aller Downloadobergrenzen beträgt dann höchstens 98 MB. Entpackte Dateien und temporäre Arbeitskopien brauchen mehr Speicherplatz als der Download. Die Stimmen wurden auch als kompakte Int8-Exporte in der Cloud tatsächlich synthetisiert. Die vorhandene verifizierte Sprachengine wird wiederverwendet; keine zusätzliche App, keine Sprach-API. Alte Miro-Dateien werden nicht als Karlsson ausgegeben und bleiben für eine Rücksicherung erhalten.
 
 Qwens Standardprofil spricht etwa sechs Prozent ruhiger bei gleicher Tonhöhe. Eine leichte Höhenabsenkung glättet den Klang; die Verstärkung ist begrenzt. Das Wort **Sir** wird nur für Karlssons Sprachausgabe als **Sör** geschrieben. Im Chat, Verlauf und in exportierten Texten steht weiterhin Sir. Jarvis' Einzelstimme wird dabei nicht verändert. Für Dual wird die Aussprachehilfe auf beide temporären Sprachspuren angewendet.
 
@@ -45,7 +45,10 @@ Im Arbeitsraum **Wissen** ausdrücklich zuordnen: Jarvis, Qwen oder gemeinsam. E
 
 ## Modell und Hardware
 
-Siehe [Qwen-Laufzeit](QWEN-RUNTIME.md). Das vorhandene kleine Modell bleibt erhalten. Optionales Qwen2.5-3B benötigt ungefähr 2 GB zusätzlich; offizielle Metadaten, feste Revision und SHA256 werden vor und nach dem ausdrücklich bestätigten Download geprüft. Die aktuelle Hugging-Face-Erreichbarkeit und echte 3B-Inferenz konnten hier nicht geprüft werden. Keine erfundene Prüfsumme, kein unbestätigter Download. Ein Prozess, Kontext 4096, ein Slot, höchstens vier Threads; nach Modellauswahl vollständig neu starten. Mehr Kontextrollen ersetzen kein stärkeres Modell und keine verifizierte Ingenieurkonstruktion.
+Die vorhandene kleine lokale KI bleibt erhalten. Der zusätzliche große Modelldownload ist in der Oberfläche entfernt und am Installationseinstieg gesperrt: Auch ein alter Client kann ihn nicht mehr starten. Die Stimm-Einrichtung ruft keine Sprachmodell-Installation auf. Ein normaler Start mit `python3 -m backend --easy-local` verwendet die bereits installierte Text-KI; eine vollständige neue Text-KI unter 100 MB wird hier nicht versprochen.
+
+Die vereinfachte Stimm-Einrichtung zeigt einen einzigen Downloadknopf und danach die drei Hörtests. Zusätzliche KI-Modelloptionen und doppelte Bestätigungskästchen entfallen. Stimme und Tagesbriefing werden unabhängig geprüft; ein nicht verfügbarer Modellstatus blockiert die Stimme nicht. Auf einem verbundenen Handy/iPad erfolgt die einmalige Einrichtung weiterhin am Mac.
+
 
 ## Aktivierungswörter und mobile Geräte
 

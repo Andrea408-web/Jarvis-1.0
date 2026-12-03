@@ -7,11 +7,7 @@ class ModelSetup:
  def status(self):
   with self.lock:return dict(self.state)
  def start(self,body):
-  if not isinstance(body,dict) or set(body)!={'approved'} or body['approved']is not True:raise ValueError('Den zusätzlichen Download bitte ausdrücklich bestätigen.')
-  with self.lock:
-   if self.worker and self.worker.is_alive():raise ValueError('Die Modelleinrichtung läuft bereits.')
-   self.cancel_event=threading.Event();self.state={'state':'running','message':'Offizielle Modellmetadaten werden geprüft …'}
-   self.worker=threading.Thread(target=self._run,daemon=True,name='jarvis-model-install');self.worker.start();return dict(self.state)
+  raise ValueError('Zusätzliche große KI-Downloads sind ausgeschaltet. Deine Grenze beträgt 100 MB; die vorhandene Text-KI bleibt erhalten.')
  def _run(self):
   def progress(message):
    with self.lock:self.state={'state':'running','message':message}

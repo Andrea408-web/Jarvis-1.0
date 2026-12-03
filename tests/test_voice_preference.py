@@ -17,7 +17,7 @@ class ThorstenPreferenceTests(unittest.TestCase):
    app=Application(folder);entered=threading.Event();release=threading.Event();voice=Mock();voice.status.return_value={'installed':True}
    def install(data_dir):self.assertEqual(str(data_dir),folder);entered.set();release.wait(2);return voice
    try:
-    with patch('platform.system',return_value='Darwin'),patch('backend.natural_voice.install',side_effect=install) as setup:
+    with patch('platform.system',return_value='Darwin'),patch('backend.small_voice_setup.install',side_effect=install) as setup,patch('backend.server.NaturalVoice',return_value=voice):
      self.assertEqual(app.install_thorsten()['state'],'running');self.assertTrue(entered.wait(1));self.assertEqual(app.install_thorsten()['state'],'running');release.set()
      deadline=time.monotonic()+2
      while app.voice_install_state['state']=='running' and time.monotonic()<deadline:time.sleep(.01)

@@ -1,5 +1,7 @@
 # Lokales Qwen auf einem Mac mit 8 GB
 
+> Aktuell: Zusätzliche große Modelldownloads sind wegen der 100-MB-Grenze in der App ausgeschaltet. Die vorhandene Text-KI bleibt erhalten. Stimmen: **Stimmen startklar → Stimmen fertig einrichten**. Die folgenden technischen Angaben zu größeren Modellen sind Archivinformationen.
+
 Das Projekt nutzt **llama.cpp mit einem echten lokalen GGUF-Sprachmodell**, ohne Ollama, kostenpflichtige KI-API oder automatischen Cloud-Ersatz. Das bisherige kleine Qwen2.5-Modell bleibt verwendbar. Die zwei Assistenten können getrennte Verläufe und Aufgaben haben, teilen sich aber aus Speichergründen einen Modellprozess und rechnen nacheinander. Eine zweite sichtbare Identität ist kein Nachweis zweier gleichzeitig geladener großer Modelle.
 
 ## Warum hier llama.cpp statt MLX?

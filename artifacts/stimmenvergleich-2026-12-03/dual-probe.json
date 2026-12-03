@@ -1,0 +1,11 @@
+{
+  "jarvis": "thorsten-medium",
+  "qwen": "karlsson-low",
+  "weights_after_rms_normalization": [
+    0.8,
+    0.2
+  ],
+  "method": "MFCC dynamic-time-warping, pitch-preserving phase-vocoder secondary track; one mixed mono output. Prototype for listening, not a neural model merger.",
+  "seconds": 3.0650340136054424,
+  "peak": 0.3781285699593602
+}

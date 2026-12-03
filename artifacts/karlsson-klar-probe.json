@@ -1,0 +1,7 @@
+{
+  "text": "Sir, ich bin bereit. Ich prüfe die Webseite und öffne die Einstellungen.",
+  "spoken_text": "Sör, ich bin bereit. Ich prüfe die Webseite und öffne die Einstellungen.",
+  "qwen": "Karlsson low, length_scale 1.06, soften from backend.voice_mix",
+  "dual": "Thorsten medium 80%, Karlsson low 20%, exact standard-library production mixer",
+  "engine": "sherpa-onnx 1.12.34"
+}

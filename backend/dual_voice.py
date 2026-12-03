@@ -1,35 +1,41 @@
-"""One clear dual-mode voice, coloured locally from Qwen's installed voice.
-
-This is a warmer/slower Miro profile, not a neural merger of two speakers.
-No overlapping tracks, extra model, external service or additional executable.
-"""
-import array
-import io
-import math
-import sys
-import wave
-
-
-def colour(data):
-    with wave.open(io.BytesIO(data),'rb') as source:
-        channels=source.getnchannels();rate=source.getframerate()
-        if source.getsampwidth()!=2 or channels not in {1,2} or not 8000<=rate<=96000 or len(data)>16000000:raise ValueError('Die Dual-Stimme benötigt eine gültige PCM-Sprachdatei.')
-        samples=array.array('h',source.readframes(source.getnframes()))
-    if sys.byteorder!='little':samples.byteswap()
-    if len(samples)<20:raise ValueError('Die Dual-Sprachdatei enthält zu wenig Audio.')
-    # One voice track: a modest lower pitch/pace and gentle high-frequency shelf.
-    alpha=1-math.exp(-2*math.pi*2400/rate);previous=[0.0]*channels
-    for i,value in enumerate(samples):
-        ch=i%channels;previous[ch]+=alpha*(value-previous[ch])
-        samples[i]=max(-32768,min(32767,round(.78*value+.22*previous[ch])))
-    if sys.byteorder!='little':samples.byteswap()
-    output=io.BytesIO()
-    with wave.open(output,'wb') as target:
-        target.setnchannels(channels);target.setsampwidth(2);target.setframerate(round(rate*.94));target.writeframes(samples.tobytes())
-    return output.getvalue()
-
+"""One output track containing genuine Thorsten (80%) and Karlsson (20%)."""
+import threading
+from .voice_mix import decode,encode,mix,speech_text
+from .providers import ProviderError
 
 class DualVoice:
-    def __init__(self,app):self.app=app
-    def synthesize(self,*args,**kwargs):return colour(self.app.qwen_voice.synthesize(*args,**kwargs))
-    def cancel(self,request_id):return self.app.qwen_voice.cancel(request_id)
+    def __init__(self,app):
+        self.app=app;self.events={};self.lock=threading.Lock();self.waiters=threading.BoundedSemaphore(2)
+
+    def cancel(self,request_id):
+        if not isinstance(request_id,str) or not 1<=len(request_id)<=80:raise ValueError('Ungültige Sprachkennung.')
+        with self.lock:
+            event=self.events.get(request_id)
+            if event:event.set()
+        self.app.natural_voice.cancel(request_id);self.app.qwen_voice.cancel(request_id)
+        return {'ok':True}
+
+    def synthesize(self,text,preset='jarvis',request_id=None,background=False):
+        if not isinstance(text,str) or not 1<=len(text.strip())<=1800:raise ValueError('Bitte 1 bis 1.800 Zeichen zum Vorlesen angeben.')
+        if not isinstance(preset,str) or preset not in {'jarvis','clear','system'} or type(background) is not bool or request_id is not None and (not isinstance(request_id,str) or not 1<=len(request_id)<=80):raise ValueError('Ungültige Sprachoptionen.')
+        if not self.waiters.acquire(blocking=False):raise ProviderError('Die Dual-Sprachwarteschlange ist voll.',429)
+        event=threading.Event()
+        if request_id and not background:
+            with self.lock:self.events[request_id]=event
+        try:
+            output=[];remaining=text.strip()
+            while remaining:
+                cut=len(remaining) if len(remaining)<=350 else remaining.rfind(' ',0,350)
+                if cut<1:cut=min(350,len(remaining))
+                part=remaining[:cut];remaining=remaining[cut:].strip()
+                if event.is_set():raise ValueError('Sprachausgabe gestoppt.')
+                primary=self.app.natural_voice.synthesize(speech_text(part),preset,request_id=request_id,background=background)
+                if event.is_set():raise ValueError('Sprachausgabe gestoppt.')
+                secondary=self.app.qwen_voice.synthesize(part,preset,request_id=request_id,background=background)
+                waveform,rate=decode(mix(primary,secondary,event));output.extend(waveform)
+                if remaining:output.extend([0.]*round(rate*.06))
+            return encode(output,rate)
+        finally:
+            if request_id:
+                with self.lock:self.events.pop(request_id,None)
+            self.waiters.release()

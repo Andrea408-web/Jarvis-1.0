@@ -20,4 +20,4 @@ class AssistantServicesTests(unittest.TestCase):
    install.assert_not_called()
  def test_qwen_voice_has_separate_folder_and_real_pinned_model(self):
   with tempfile.TemporaryDirectory()as d:
-   voice=QwenVoice(d);self.assertEqual(voice.root.name,'qwen-voice');self.assertFalse(voice.status()['installed']);self.assertFalse(voice.root.exists());self.assertEqual(MODEL['sha256'],'8226bb45d3684286981a55b3e0937e373f37673036a7eee27fc51def2d8c926d')
+   voice=QwenVoice(d);self.assertEqual(voice.root.name,'qwen-voice');self.assertFalse(voice.status()['installed']);self.assertFalse(voice.root.exists());self.assertEqual(MODEL['sha256'],'5ba231af059746ac2052c9b7d7eaf116e07003dc6948066ab4f40951dca260af')

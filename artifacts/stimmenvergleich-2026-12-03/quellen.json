@@ -1,0 +1,38 @@
+{
+  "text": "Sir, ich prüfe die Webseite und öffne die Einstellungen.",
+  "engine": "sherpa-onnx 1.12.34",
+  "sources": [
+    {
+      "profile": "karlsson-low",
+      "archive_bytes": 67100500,
+      "name": "vits-piper-de_DE-karlsson-low.tar.bz2",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-de_DE-karlsson-low.tar.bz2",
+      "sha256": "5ba231af059746ac2052c9b7d7eaf116e07003dc6948066ab4f40951dca260af",
+      "maximum": 130000000
+    },
+    {
+      "profile": "pavoque-low",
+      "archive_bytes": 67113377,
+      "name": "vits-piper-de_DE-pavoque-low.tar.bz2",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-de_DE-pavoque-low.tar.bz2",
+      "sha256": "5fcd4dad1c6c8362027d7359e54ddf482b7e6ac4af6751b5df0ea1899b698f54",
+      "maximum": 130000000
+    },
+    {
+      "profile": "thorsten-high",
+      "archive_bytes": 115591546,
+      "name": "vits-piper-de_DE-thorsten-high.tar.bz2",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-de_DE-thorsten-high.tar.bz2",
+      "sha256": "dd4ed1b0d42c30a1a4862fc2b243e8044d52b8889c9ff3d1e99e92028888bc4a",
+      "maximum": 130000000
+    },
+    {
+      "profile": "thorsten-medium",
+      "archive_bytes": 67214254,
+      "name": "vits-piper-de_DE-thorsten-medium.tar.bz2",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-de_DE-thorsten-medium.tar.bz2",
+      "sha256": "50487d9c95fdf2191f31d2588569381063ba1591dcd4c7d4bdd30f12b2191714",
+      "maximum": 130000000
+    }
+  ]
+}

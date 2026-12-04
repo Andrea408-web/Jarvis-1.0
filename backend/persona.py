@@ -2,7 +2,7 @@
 import re
 from .personal_profile import context as personal_context
 
-def name(store):return {'astra':'ASTRA','aeris':'AERIS','qwen':'QWEN'}.get(store.settings().get('assistant_identity'),'JARVIS')
+def name(store):return {'aeris':'AERIS','qwen':'QWEN'}.get(store.settings().get('assistant_identity'),'JARVIS')
 
 def instruction(store):
     user_name=store.settings().get('user_name','');address=store.settings().get('user_address','Master')
@@ -20,12 +20,13 @@ def instruction(store):
 
 def correct_identity(text,store,user_text='',identity=None):
     if re.search(r'schreib|verfass|formulier|übersetz|zitier',user_text,re.I):return text
-    target=({'IRIS':'AERIS'}.get(identity.upper(),identity.upper())if isinstance(identity,str)and identity.upper()in {'JARVIS','ASTRA','AERIS','IRIS','QWEN'}else name(store));other='(?:'+'|'.join(value for value in ['JARVIS','ASTRA','AERIS','IRIS','QWEN'] if value!=target)+')'
+    target=({'IRIS':'AERIS'}.get(identity.upper(),identity.upper())if isinstance(identity,str)and identity.upper()in {'JARVIS','AERIS','IRIS','QWEN'}else name(store));other='(?:'+'|'.join(value for value in ['JARVIS','ASTRA','AERIS','IRIS','QWEN'] if value!=target)+')'
     if not re.search(r'(?:schreib|verfass|formulier|übersetz|zitier).*(?:astrid|astra|jarvis|astda|aeris|iris)',user_text,re.I):
         greeting_name=store.settings().get('user_address') or store.settings().get('user_name') or 'Master'
         text=re.sub(r'(?i)^(\s*(?:hallo|hi|hey|guten (?:tag|morgen|abend))[, ]+)\s*(?:astra|astrid|astda|jarvis|aeris|iris)\b',lambda match:match[1]+greeting_name,text)
     if not re.search(r'schreib|verfass|formulier|übersetz|zitier|basismodell|sprachmodell|modellversion|ki[- ]?modell|modell.{0,35}(?:nutzt|benutzt|verwend|bist du|läuft)|anbieter|chatgpt|claude|gemini|qwen|llama',user_text,re.I):
         text=re.sub(r'(?i)\b(ich (?:bin|heiße)|mein name ist|hier ist)\s+(?:ChatGPT|Claude|Gemini|Qwen|Llama)(?:[- ](?:Assistent|assistant))?\b',lambda m:m[1]+' '+target,text)
+    if re.search(r'basismodell|sprachmodell|modellversion|ki[- ]?modell|modell.{0,35}(?:nutzt|benutzt|verwend|bist du|läuft)',user_text,re.I):other=other.replace('|QWEN','').replace('QWEN|','')
     return re.sub(r'(?i)\b(ich (?:bin|heiße)|mein name ist|hier ist)\s+'+other+r'\b',lambda m:m[1]+' '+target,text)
 
 
@@ -42,3 +43,11 @@ def local_instruction(store):
             'Wenn der Nutzer deinen Humor herausfordert, spiele mit und lade ihn zu einem Thema ein. '
             'Behaupte keine erledigten Geräteaktionen oder aktuellen Internetfakten ohne Ergebnis. Werkzeuge starten außerhalb dieser Textantwort. '
             'Bauwünsche führen zur 3D-Bauansicht, nicht zum alten Techniklabor. Behaupte nicht, dass eine Ansicht schon geöffnet wurde. Bei fehlendem Gegenstand oder Maßen frage konkret danach. Wenn du etwas nicht weißt, sage es ehrlich. Gespeicherte Wünsche des Nutzers haben Vorrang.\n'+personal_context(store))
+
+
+def greeting(text):
+    """Only a greeting, never a request containing an action or quoted text."""
+    if not isinstance(text,str):return None
+    pattern=r'(?:(?:hey|hallo|hi|guten morgen|guten tag|guten abend)(?:[, ]+(?:jarvis|qwen|gwen|quen|kwen))?|(?:jarvis|qwen|gwen|quen|kwen)[,: ]+(?:hallo|hi|hey))[.!? ]*'
+    if re.fullmatch(pattern,text.strip(),re.I):return 'Hallo, Sir. Schön, dich zu hören. Was steht heute an?'
+    return None

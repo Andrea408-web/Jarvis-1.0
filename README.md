@@ -24,11 +24,15 @@ Das kleine Modell benötigt ungefähr 400 MB, zusätzlich das Startprogramm. Tat
 
 [Nachrüst-Paket herunterladen](updates/JARVIS-Stimme-Nachruestung.zip), entpacken und **JARVIS-Stimme-nachruesten.command** öffnen. Der Helfer aktualisiert eine passende bestehende Version, sichert die Programmdateien und behält Textmodell und persönliche Daten. Kein kompletter Neudownload. Die natürliche Offline-Stimme lädt einmalig ungefähr **100–104 MB** nach und belegt zusätzlich etwa **160–180 MB**; während der Einrichtung werden 500 MB freier Platz benötigt. [Hörprobe](docs/hoerprobe-thorsten.wav) · [Anleitung](docs/NATUERLICHE-STIMME.md). Es ist keine identische Filmstimme.
 
-## Astra und neue Weltansicht
+## Qwen und Dual: Computersteuerung und Begleiter
 
-Der Mini-Hub wurde entfernt. **[Kleines Astra-Update](updates/JARVIS-Astra-Update.zip)** entpacken und `JARVIS-Astra-aktualisieren.command` öffnen; es lädt keine neue KI und keine Stimme. **„Jarvis, werde zu Astra“** schaltet per Partikelanimation zur blauen Identität, **„Werde wieder zu Jarvis“** zurück. **Welt** bietet Länder und zugehörige Nachrichten statt Kamera-Streams. RSS hat einen öffentlichen Tagesschau-JSON-Fallback; Erreichbarkeit ist nicht garantiert.
+Astra und sein altes Popup sind entfernt. **[Kleines Programm-Update](updates/JARVIS-Programm-Update.zip)** aktualisiert den vorhandenen Quellcode ohne Modell- oder Stimmen-Download. Der einfache Update-Helfer bleibt ebenfalls verfügbar.
 
-Astra kann geprüfte lokale App-/Maus-/Tastaturschritte tatsächlich ausführen. Vor dem Start wird der Ablauf angezeigt; Bedienungshilfen-Freigabe am Mac ist erforderlich. Ein schwebendes natives Mac-Fenster mit blauem Netzwerkgehirn wird beim Start angefordert. Sprache stummschalten und Aktionen stoppen sind getrennt. **Echte einfache Blender-Grundkörpermodelle** für Auto, Haus, Tisch, Stuhl und weitere Entwürfe; kein allgemeiner Bildschirm-Agent und kein verlässlicher Bildnachbau. App-/Web-Öffnen funktioniert unabhängig von der Freigabe für Maus/Tastatur, einschließlich Spotify und eigener Webseiten. Astra-Identität ist auch im Sprachmodell gespeichert. Das native Pop-up erhält eine Ladebestätigung und Fehlerdiagnose sowie einen Browser-Ersatzweg. Die native Mac-Ausführung muss am Gerät geprüft werden. [Bedienung, Grenzen und Prompt](docs/ASTRA.md).
+App-/Web-Öffnen und geprüfte Maus-/Tastaturschritte gehören jetzt Qwen und Dual. Jarvis bietet dafür einen sichtbaren Wechselknopf mit Übernahme des Auftrags. Vor Eingaben oder Änderungen muss der konkrete Ablauf bestätigt werden. „Bewege meine Maus“ öffnet bei fehlender Freigabe die Mac-Einrichtung. Die kleine lokale KI ist kein beliebig zuverlässiger Bildschirm-Agent.
+
+Bei einem Öffnen-Auftrag erscheint am Mac ein kompakter Qwen- oder Dual-Begleiter mit eigener Stimme, Stopp, Schreiben/Diktieren und optionaler Bildschirmfreigabe. Er bleibt über anderen Apps und kann sich im Leerlauf leicht bewegen. Er verwendet Python/Tk aus der vorhandenen Installation; fehlt Tk, wird ein ausdrücklich zu öffnender Browser-Begleiter angeboten. Ein Browser-Popup kann nicht zuverlässig über anderen Apps bleiben oder frei über den gesamten Bildschirm wandern. Die native Mac-Ausführung muss am Gerät geprüft werden.
+
+Bildschirmbilder werden nur nach Freigabe und bei einer Frage lokal ausgewertet. Das vorhandene Verfahren liefert OCR und begrenzte Bildhinweise, kein allgemeines großes Bildmodell. „Hallo“ wird direkt beantwortet, ohne Arbeitsauftrag, Modellplanung oder Werkzeugwahl. [Modi und lokale Grenzen](docs/DUAL-LOCAL.md).
 
 ## Gespräch, Stimme, Kameras und Agenten
 

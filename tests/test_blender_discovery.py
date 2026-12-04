@@ -42,14 +42,14 @@ class ProfileTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             app=Application(folder)
             try:
-                app.store.update_settings({'assistant_identity':'astra'})
+                app.store.update_settings({'assistant_identity':'qwen'})
                 reply=app.chat('Astrid, ich heiße Maxine')['reply'];self.assertIn('Maxine',reply)
                 self.assertEqual(Store(folder).settings()['user_name'],'Maxine');self.assertEqual(app.chat('Astra, wie heiße ich?')['reply'],'Du heißt Maxine.')
                 seen=[]
                 def transport(path,payload):seen.append(payload);return {'done':True,'message':{'content':'Hallo Astrid, wie geht es dir?'}}
                 client=LocalClient(app.store,transport)
-                self.assertEqual(client.chat('Hallo')['reply'],'Hallo Master, wie geht es dir?')
-                self.assertIn('Der Mensch heißt Maxine',seen[0]['messages'][0]['content'])
-                self.assertIn('Du bist ASTRA',seen[0]['messages'][0]['content'])
+                self.assertEqual(client.chat('Hallo')['reply'],'Hallo Sir, wie geht es dir?')
+                self.assertIn('Name des Nutzers: Maxine',seen[0]['messages'][0]['content'])
+                self.assertIn('Du bist QWEN',seen[0]['messages'][0]['content'])
                 self.assertEqual(client.chat('Schreib einen Brief an Astrid')['reply'],'Hallo Astrid, wie geht es dir?')
             finally:app.office.stop()

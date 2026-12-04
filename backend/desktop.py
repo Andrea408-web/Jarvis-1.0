@@ -242,9 +242,9 @@ class Desktop:
                 try:app=resolve_app(command);steps=[{'type':'open','app':app['name']}]
                 except ValueError:pass
         if steps is None:
-            if self.app.store.settings()['ai_provider'] not in {'llamacpp','ollama'}:raise ValueError('Astra-Desktopplanung benötigt deine lokale Text-KI. Kein externer KI-Dienst wird verwendet.')
+            if self.app.store.settings()['ai_provider'] not in {'llamacpp','ollama'}:raise ValueError('Desktopplanung benötigt deine lokale Text-KI. Kein externer KI-Dienst wird verwendet.')
             instruction='Erstelle nur JSON: {"steps":[...]}. Maximal 12 Schritte, erster Schritt open. Apps: '+', '.join(app_catalog())[:1200]+'. Erlaubt: {"type":"open","app":"Notizen"}, {"type":"wait","seconds":1}, {"type":"key","key":"n","modifiers":["command"]}, {"type":"text","text":"Hallo"}, {"type":"click_label","label":"Speichern"}. Benannte Schaltflächen werden vor dem Klick in der echten App-Oberfläche gesucht; bei keinem eindeutigen Treffer wird gestoppt. Keine Shell, kein Code, keine erfundenen Koordinaten. Nur einfache App-Aufgaben. Bei komplexen 3D-/Bildaufgaben: {"unsupported":true}. Du siehst keinen Bildschirm. Auftrag: '+goal
-            result=self.app.selected_client().chat(instruction,conversation='astra-desktop-plan')
+            result=self.app.selected_client().chat(instruction,conversation='desktop-plan')
             raw=result.get('reply','').strip()
             if raw.startswith('```'):raw=raw.split('\n',1)[-1].rsplit('```',1)[0].strip()
             try:data=json.loads(raw)
@@ -350,7 +350,7 @@ class Desktop:
                 data=json.loads((folder/'progress.json').read_text())
                 with self.lock:self.plan.update(completed=min(len(self.plan['steps']),int(data['completed'])),message=data['message'])
                 if data['state']=='done':
-                    output=folder/'Astra-Modell.blend'
+                    output=folder/'Qwen-Modell.blend'
                     if not output.is_file() or output.stat().st_size<100 or not output.read_bytes()[:7]==b'BLENDER':raise ValueError('Blender hat keine gültige Modelldatei gespeichert.')
                     if self.plan.get('render'):self.render_model(folder,output)
                     with self.lock:self.plan.update(state='stopped' if self.cancel.is_set() else 'done',message='Gestoppt.' if self.cancel.is_set() else 'Echtes Blender-Modell gespeichert: '+str(output),artifact=str(output),rendered=(folder/'Vorschau.png').is_file())
@@ -410,16 +410,4 @@ class Desktop:
     def panel_ready(self):
         with self.lock:self.panel_state='ready';self.panel_error='';return {'ok':True}
     def open_panel(self,url):
-        if platform.system()!='Darwin':raise ValueError('Das schwebende Astra-Fenster benötigt macOS. Das Browser-Pop-up funktioniert auch hier.')
-        with self.lock:
-            if self.panel and self.panel.poll() is None and self.panel_state in {'opening','ready'}:return {'ok':True,'state':self.panel_state}
-            if self.panel and self.panel.poll() is None:self.panel.terminate()
-            config=self.app.store.data_dir/'astra-panel-url.txt';config.write_text(url+'?native=1#'+self.app.token);config.chmod(0o600)
-            script=Path(__file__).with_name('astra_panel.js');logpath=self.app.store.data_dir/'astra-panel.log'
-            with logpath.open('w') as log:self.panel=subprocess.Popen(['/usr/bin/osascript','-l','JavaScript',str(script),str(config)],stdout=log,stderr=subprocess.STDOUT)
-            logpath.chmod(0o600);self.panel_state='opening';self.panel_started=time.monotonic();self.panel_error=''
-            time.sleep(.25)
-            if self.panel.poll() is not None:
-                self.panel_state='failed';self.panel_error='macOS konnte das Fenster nicht starten. Nutze das Browser-Pop-up. Details stehen lokal in astra-panel.log.'
-                raise ValueError(self.panel_error)
-            return {'ok':True,'state':'opening','message':'Mac-Fenster startet; die Oberfläche bestätigt das Laden separat.'}
+        raise ValueError('Das alte Astra-Fenster wurde entfernt. Nutze den Qwen-/Dual-Begleiter.')

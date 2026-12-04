@@ -40,6 +40,8 @@ ALLOWED={'backend/small_voice_setup.py','backend/voice_mix.py','backend/dual_voi
     'frontend/artifacts.js','backend/hub.py','frontend/mini-hub.js','frontend/index.html','frontend/extras.js','frontend/extras.css','frontend/conversation.js',
 }
 
+RETIRED={'frontend/astra-panel.js', 'frontend/companion.js', 'frontend/astra-panel.html', 'JARVIS-Astra-aktualisieren.command', 'backend/companion_window.js', 'docs/ASTRA.md', 'frontend/astra.css', 'frontend/companion.css', 'frontend/astra.js', 'frontend/companion-actions.js', 'updates/JARVIS-Astra-Update.zip', 'backend/astra_panel.js'}
+ALLOWED=ALLOWED|RETIRED|{'frontend/desktop-control.js', 'frontend/assistant-companion-web.js', 'frontend/desktop-control.css', 'backend/assistant_companion.py', 'frontend/assistant-companion.js', 'frontend/assistant-companion.html', 'frontend/assistant-companion.css'}
 
 def payload_files(encoded=PAYLOAD_B64,checksum=PAYLOAD_SHA):
     raw=base64.b64decode(encoded,validate=True)
@@ -62,7 +64,7 @@ def compatible(root,files,manifest):
         if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):return False
         if path.exists():
             if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() not in ({manifest[name]['before'],manifest[name]['after']}|set(manifest[name].get('accepted_before',[]))):return False
-        elif manifest[name]['before'] is not None:return False
+        elif manifest[name]['before'] is not None and not manifest[name].get('remove'):return False
     return True
 
 
@@ -108,7 +110,11 @@ def apply(root,files,manifest,install_callback):
             destination=backup/name;destination.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(target,destination)
     try:
         for name,data in files.items():
-            target=root/name;written.append(name);atomic_write(target,data,originals[name][1] if originals[name] else (0o755 if name.endswith('.command') else 0o644))
+            target=root/name;written.append(name)
+            if manifest[name].get('remove'):
+                if name not in RETIRED or data:raise ValueError('Ungültige Dateientfernung im Update.')
+                target.unlink(missing_ok=True)
+            else:atomic_write(target,data,originals[name][1] if originals[name] else (0o755 if name.endswith('.command') else 0o644))
         install_callback(root)
     except BaseException:
         for name in reversed(written):
@@ -128,7 +134,7 @@ def main():
     print('Jarvis wird aktualisiert. Deine vorhandene Text-KI und persönlichen Daten bleiben erhalten. Die einfache Stimmen-Einrichtung bleibt unter 100 MB Download insgesamt.',flush=True)
     def install_voice(project):
         sys.path.insert(0,str(project));os.chdir(project)
-        if os.environ.get('JARVIS_ASTRA_ONLY')=='1':return
+        if os.environ.get('JARVIS_SOURCE_ONLY')=='1' or os.environ.get('JARVIS_ASTRA_ONLY')=='1':return
         from backend.small_voice_setup import install
         from backend.storage import Store,default_data_dir
         voice=install(default_data_dir(),progress=lambda message:print(message,flush=True))

@@ -67,3 +67,11 @@ Automatisierte Unit- und Browserprüfungen decken lokale Modellaufrufe, Reihenfo
 Unter **Stimmen startklar → Qwens Stimme** lassen sich Karlsson und das ruhigere Thorsten-Profil wählen. Thorsten verwendet vorhandene Dateien; Jarvis bleibt unverändert. Das Profil ist kein neu trainierter Sprecher. Dual verwendet die gewählte Quelle als leiseren Anteil.
 
 Handy/iPad bevorzugen im Automatikmodus den verbundenen Mac; **Nur auf diesem Gerät** bleibt lokal. Der mobile Dual-Knopf öffnet bei verbundenem Mac den vollständigen Arbeitsraum. Die spezielle kompakte 3D-/Website-Ergebnisoberfläche ist noch nicht integriert. Der Moduswechsel ersetzt oder vergrößert das vorhandene Sprachmodell nicht.
+
+## Qwen-/Dual-Begleiter statt Qwen
+
+Qwen ist entfernt. Jarvis bietet für Computeraktionen die Knöpfe **Mit Qwen ausführen** und **Mit beiden ausführen**. Bei einem Öffnen-Auftrag wird der kompakte native Begleiter angefordert. Er verwendet die jeweilige Stimme, bleibt über anderen Apps und bewegt sich im Leerlauf behutsam. Schreiben und Verlauf sind ausklappbar, Bildschirmzugriff ist zunächst aus. Die vorhandene Python-Installation muss Tk unterstützen; sonst steht ein Browser-Popup mit klar benannten Einschränkungen bereit.
+
+**Bewege meine Maus** prüft zuerst die Bedienungshilfen. Fehlt die Freigabe: **Bedienungshilfen öffnen**, den von macOS genannten Jarvis-/Python-Prozess erlauben, Freigaben erneut prüfen. Keine Freigabe wird automatisch geändert. Gelesene Browser- oder App-Bedienelemente können weiterhin über die vorhandenen Werkzeuge geprüft und nach Bestätigung angeklickt werden. Der Begleiter macht aus der kleinen KI keinen allgemeinen zuverlässigen Bildschirm-Agenten.
+
+Der Quellcode-Updater sichert bekannte alte Qwen-/Popup-Dateien, entfernt sie mit Prüfsummenprüfung und stellt sie bei einem fehlgeschlagenen Update wieder her. Persönliche Daten und Modelle werden dabei nicht gelöscht.

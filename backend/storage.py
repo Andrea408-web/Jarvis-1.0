@@ -110,6 +110,7 @@ class Store:
             for row in db.execute("SELECT name, value FROM settings"):
                 if row["name"] in DEFAULT_SETTINGS:
                     result[row["name"]] = json.loads(row["value"])
+        if result.get('assistant_identity')=='astra':result['assistant_identity']='jarvis'
         # Legacy flags never activate a paid voice. Only an explicit engine choice does.
         if result.get("voice_engine") not in {"natural","elevenlabs"}:result["voice_engine"]="natural"
         if getattr(self._identity,'name',None):result['assistant_identity']=self._identity.name
@@ -136,7 +137,7 @@ class Store:
             elif key == "user_name":
                 if not isinstance(value,str) or len(value)>60 or (value and not all(char.isalpha() or char in " -’\'" for char in value)):raise ValueError("Bitte nur einen kurzen Namen eingeben.")
             elif key == "assistant_identity":
-                if not isinstance(value,str) or value not in {"jarvis","astra","aeris","qwen"}:raise ValueError("Bitte Jarvis, Astra, Aeris oder Qwen auswählen.")
+                if not isinstance(value,str) or value not in {"jarvis","aeris","qwen"}:raise ValueError("Bitte Jarvis, Aeris oder Qwen auswählen.")
             elif key == "ai_provider":
                 if value not in ("gemini", "openai", "ollama", "llamacpp"):
                     raise ValueError("Bitte Gemini oder OpenAI auswählen.")

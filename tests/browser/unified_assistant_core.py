@@ -38,6 +38,9 @@ with tempfile.TemporaryDirectory() as folder:
             page.emulate_media(reduced_motion='reduce')
             page.locator('[data-dual-mode=qwen]').click()
             page.locator('#dual-core[data-mode=qwen][data-transitioning=false]').wait_for()
+            page.evaluate('JarvisBridge.refreshStatus()')
+            page.wait_for_timeout(800)
+            assert page.locator('#dual-core').get_attribute('data-mode')=='qwen'
             page.set_viewport_size({'width': 390, 'height': 844})
             page.locator('[data-dual-mode=dual]').click()
             assert page.locator('#dual-assistants').evaluate('e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;}')

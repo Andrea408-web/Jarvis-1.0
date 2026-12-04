@@ -8,7 +8,16 @@ class CompanionTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as folder:
    panel=CompanionWindow(folder);process=Mock();process.poll.return_value=None
    with patch('backend.companion_window.platform.system',return_value='Darwin'),patch('backend.companion_window.subprocess.Popen',side_effect=lambda *args,**kwargs:((Path(folder)/'jarvis-companion.ready').write_text('visible') and process)) as spawn:
-    panel.open('http://localhost:8765/companion?native=1','helper');panel.change('island');self.assertEqual(spawn.call_count,1);data=json.loads((Path(folder)/'jarvis-companion.json').read_text());self.assertEqual(data['mode'],'island');self.assertEqual(set(data),{'url','mode','sequence','wandering'});self.assertNotIn('#',data['url']);self.assertEqual((Path(folder)/'jarvis-companion.json').stat().st_mode&0o777,0o600);panel.close();process.terminate.assert_called_once();self.assertFalse(panel.screen.enabled)
+    panel.open('http://localhost:8765/companion?native=1','helper');panel.change('island');self.assertEqual(spawn.call_count,1);data=json.loads((Path(folder)/'jarvis-companion.json').read_text());self.assertEqual(data['mode'],'island');self.assertEqual(set(data),{'url','mode','sequence','wandering','assistant'});self.assertNotIn('#',data['url']);self.assertEqual((Path(folder)/'jarvis-companion.json').stat().st_mode&0o777,0o600);panel.close();process.terminate.assert_called_once();self.assertFalse(panel.screen.enabled)
+ def test_role_switch_reuses_real_process_and_revokes_previous_screen_share(self):
+  with tempfile.TemporaryDirectory() as folder:
+   panel=CompanionWindow(folder);process=Mock();process.poll.return_value=None
+   def spawn(*args,**kwargs):
+    (Path(folder)/'jarvis-companion.ready').write_text('visible');return process
+   with patch('backend.companion_window.platform.system',return_value='Darwin'),patch('backend.companion_window.subprocess.Popen',side_effect=spawn) as launch:
+    panel.open('http://localhost:8765/assistant-companion?actor=qwen');panel.screen.enabled=True
+    result=panel.open('http://localhost:8765/assistant-companion?actor=dual')
+   self.assertTrue(result['visible']);self.assertEqual(launch.call_count,1);self.assertEqual(json.loads((Path(folder)/'jarvis-companion.json').read_text())['assistant'],'dual');self.assertFalse(panel.screen.enabled)
  def test_invalid_modes_and_closed_window_never_capture(self):
   with tempfile.TemporaryDirectory() as folder:
    panel=CompanionWindow(folder)

@@ -3,17 +3,22 @@ import json,os,platform,subprocess,sys,threading,time
 from pathlib import Path
 class CompanionWindow:
  def __init__(self,directory):
-  self.directory=Path(directory);self.process=None;self.lock=threading.RLock();self.mode='island';self.wandering=True;self.url='';self.sequence=0
+  self.directory=Path(directory);self.process=None;self.lock=threading.RLock();self.mode='island';self.wandering=True;self.url='';self.sequence=0;self.assistant='qwen'
   from .screen_view import ScreenView
   self.screen=ScreenView()
  def _write(self):
-  self.directory.mkdir(parents=True,exist_ok=True);path=self.directory/'jarvis-companion.json';temporary=path.with_suffix('.tmp');temporary.write_text(json.dumps({'url':self.url,'mode':self.mode,'sequence':self.sequence,'wandering':self.wandering}));temporary.chmod(0o600);temporary.replace(path);return path
+  self.directory.mkdir(parents=True,exist_ok=True);path=self.directory/'jarvis-companion.json';temporary=path.with_suffix('.tmp');temporary.write_text(json.dumps({'url':self.url,'mode':self.mode,'sequence':self.sequence,'wandering':self.wandering,'assistant':self.assistant}));temporary.chmod(0o600);temporary.replace(path);return path
  def open(self,url,mode='island',_simple=False):
   if mode not in {'island','helper','expanded'}:raise ValueError('Unbekannte Helferansicht.')
   if platform.system()!='Darwin':raise ValueError('Das schwebende Mac-Fenster benötigt macOS. Der Browser-Helfer bleibt verfügbar.')
   with self.lock:
+   from urllib.parse import urlsplit,parse_qs
+   selected=parse_qs(urlsplit(url).query).get('actor',['qwen'])[0]
+   if selected not in {'qwen','dual'}:raise ValueError('Begleiter nur für Qwen oder Dual öffnen.')
+   if self.assistant!=selected:self.screen.stop()
+   self.assistant=selected
    self.url=url+('&' if '?' in url else '?')+'mode='+mode;self.mode=mode;self.sequence+=1;config=self._write()
-   if self.process and self.process.poll() is None:return {'ok':True,'mode':mode}
+   if self.process and self.process.poll() is None:return {'ok':True,'mode':mode,'visible':True,'assistant':self.assistant}
    self.screen.stop()
    ready=self.directory/'jarvis-companion.ready';ready.unlink(missing_ok=True)
    log=self.directory/'jarvis-companion.log'

@@ -53,6 +53,17 @@ class UpgradeTests(unittest.TestCase):
         upgrade.apply(self.root,self.files,self.manifest,lambda root:None)
         self.assertEqual(path.stat().st_mode&0o777,0o755)
 
+    def test_retired_files_are_backed_up_removed_and_can_be_updated_again(self):
+        name='frontend/astra.js';self.files[name]=b'';self.manifest[name].update(remove=True,after=hashlib.sha256(b'').hexdigest())
+        backup=upgrade.apply(self.root,self.files,self.manifest,lambda root:None)
+        self.assertFalse((self.root/name).exists());self.assertEqual((backup/name).read_bytes(),('old '+name).encode());self.assertTrue(upgrade.compatible(self.root,self.files,self.manifest))
+
+    def test_retired_files_return_on_failure(self):
+        name='frontend/astra.js';self.files[name]=b'';self.manifest[name].update(remove=True,after=hashlib.sha256(b'').hexdigest())
+        def fail(root):raise ValueError('installation failed')
+        with self.assertRaises(ValueError):upgrade.apply(self.root,self.files,self.manifest,fail)
+        self.assertEqual((self.root/name).read_bytes(),('old '+name).encode())
+
 class GeneratedPackageTests(unittest.TestCase):
     def test_packaged_helper_contains_current_patch_and_no_model_weights(self):
         import ast
@@ -66,8 +77,8 @@ class GeneratedPackageTests(unittest.TestCase):
                 values[node.targets[0].id]=ast.literal_eval(node.value)
         files,manifest=upgrade.payload_files(values['PAYLOAD_B64'],values['PAYLOAD_SHA'])
         for name,data in files.items():
-            self.assertEqual(data,(root/name).read_bytes())
-            if name.endswith('.md'):self.assertTrue(data.startswith(b'#'),name+' must contain the documentation, not program source')
+            self.assertEqual(data,b'' if manifest[name].get('remove') else (root/name).read_bytes())
+            if name.endswith('.md') and not manifest[name].get('remove'):self.assertTrue(data.startswith(b'#'),name+' must contain the documentation, not program source')
         # Source-only updater budget (2 MB, including public music/source cards and inline 3D studio/viewer): includes offline helpers, licensed renderer, anatomical surface and bounded 3D workshop, TV/USB and Web-Anruf source helpers; no model weights.
         self.assertLess(len(script),2300000)
         with zipfile.ZipFile(root/'updates/JARVIS-Stimme-Nachruestung.zip') as archive:
@@ -76,15 +87,15 @@ class GeneratedPackageTests(unittest.TestCase):
 
 
 class AstraPackageTests(unittest.TestCase):
-    def test_astra_package_disables_downloads_and_accepts_last_shipped_version(self):
+    def test_source_package_disables_downloads_and_accepts_last_shipped_version(self):
         import ast,zipfile,subprocess
-        root=Path(__file__).resolve().parents[1];script=(root/'JARVIS-Astra-aktualisieren.command').read_text()
-        self.assertIn('JARVIS_ASTRA_ONLY=1 JARVIS_VOICE_HELPER_DIR=',script)
+        root=Path(__file__).resolve().parents[1];script=(root/'JARVIS-Programm-aktualisieren.command').read_text()
+        self.assertIn('JARVIS_SOURCE_ONLY=1 JARVIS_VOICE_HELPER_DIR=',script)
         source=script.split("<<'JARVIS_VOICE_PYTHON'\n",1)[1].split('\nJARVIS_VOICE_PYTHON\n',1)[0];values={}
         for node in ast.parse(source).body:
             if isinstance(node,ast.Assign) and len(node.targets)==1 and isinstance(node.targets[0],ast.Name) and node.targets[0].id in {'PAYLOAD_B64','PAYLOAD_SHA'}:values[node.targets[0].id]=ast.literal_eval(node.value)
         files,manifest=upgrade.payload_files(values['PAYLOAD_B64'],values['PAYLOAD_SHA'])
-        for ref in ['5bfc4a2','3491a96','644ce60','d12c6f1','dc8042a','738254d','ce9d9db', 'c250e9d', '319bbf0', 'bd25f17', '5adc781', '033bd2f', '613dc4d', '306ed26', '5820c91', 'a6e40dd', '1a09c7f', 'df14036', 'c00b033', '399910c', '7f2ca10', '90e2ccc', '2c0aaa2', '28717ce', '51bf9fb', 'dcb3763', '5aaaef4', 'ab06d2d', '457a8d3', '7670bf3', 'f9d0c3b','7e29ee2','8ece6ee','31602bf','e4bcef0','b635c4e','c8a755f','683e271','966e26c','64067d2','de0678b','472560d','092f6eb','7d7a34e','7c045d5','d26ac7d','3e4d3e4','34f959f','256f8c1','4510dc2','bd17dfd','9bf0a4e','539bd30','a3f3b3c','694bafc','89c5df1','57a5af3']:
+        for ref in ['4a2686c','5bfc4a2','3491a96','644ce60','d12c6f1','dc8042a','738254d','ce9d9db', 'c250e9d', '319bbf0', 'bd25f17', '5adc781', '033bd2f', '613dc4d', '306ed26', '5820c91', 'a6e40dd', '1a09c7f', 'df14036', 'c00b033', '399910c', '7f2ca10', '90e2ccc', '2c0aaa2', '28717ce', '51bf9fb', 'dcb3763', '5aaaef4', 'ab06d2d', '457a8d3', '7670bf3', 'f9d0c3b','7e29ee2','8ece6ee','31602bf','e4bcef0','b635c4e','c8a755f','683e271','966e26c','64067d2','de0678b','472560d','092f6eb','7d7a34e','7c045d5','d26ac7d','3e4d3e4','34f959f','256f8c1','4510dc2','bd17dfd','9bf0a4e','539bd30','a3f3b3c','694bafc','89c5df1','57a5af3']:
             with self.subTest(ref=ref),tempfile.TemporaryDirectory() as folder:
                 target=Path(folder)
                 for name in files:
@@ -93,9 +104,11 @@ class AstraPackageTests(unittest.TestCase):
                         path=target/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(old.stdout)
                 self.assertTrue(upgrade.compatible(target,files,manifest))
                 upgrade.apply(target,files,manifest,lambda root:None)
-                for name,data in files.items():self.assertEqual((target/name).read_bytes(),data)
-        with zipfile.ZipFile(root/'updates/JARVIS-Astra-Update.zip') as archive:
-            self.assertEqual(archive.read('JARVIS-Astra-aktualisieren.command'),script.encode());self.assertLess(sum(i.file_size for i in archive.infolist()),2300000)  # Source updater plus bundled docs; no model/runtime payload.
+                for name,data in files.items():
+                    if manifest[name].get('remove'):self.assertFalse((target/name).exists())
+                    else:self.assertEqual((target/name).read_bytes(),data)
+        with zipfile.ZipFile(root/'updates/JARVIS-Programm-Update.zip') as archive:
+            self.assertEqual(archive.read('JARVIS-Programm-aktualisieren.command'),script.encode());self.assertLess(sum(i.file_size for i in archive.infolist()),2300000)  # Source updater plus bundled docs; no model/runtime payload.
 
 class SimpleSetupPackageTests(unittest.TestCase):
     def test_single_file_package_invokes_bounded_setup_and_fits_total_budget(self):
@@ -104,7 +117,7 @@ class SimpleSetupPackageTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[1]
         script=(root/'JARVIS-Einfach-einrichten.command').read_bytes()
         self.assertIn(b'from backend.small_voice_setup import install',script)
-        self.assertNotIn(b'JARVIS_ASTRA_ONLY=1 JARVIS_VOICE_HELPER_DIR=',script)
+        self.assertNotIn(b'JARVIS_SOURCE_ONLY=1 JARVIS_VOICE_HELPER_DIR=',script)
         self.assertNotIn(b'from backend.natural_voice import install',script)
         package=root/'updates/JARVIS-Einfach-Update.zip'
         self.assertLess(package.stat().st_size+LIMIT,100000000)

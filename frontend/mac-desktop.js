@@ -12,5 +12,3 @@ function create(){panel=document.createElement('dialog');panel.id='mac-desktop';
 }
 function open(){if(!panel)create();if(!panel.open)panel.showModal();status().catch(e=>note(e.message));}
 window.JarvisMacDesktop={open};const host=document.querySelector('.jarvis-area-shortcuts');if(host){const b=document.createElement('button');b.type='button';b.id='mac-desktop-open';b.textContent='Mac-App & Zugriff';b.onclick=open;host.append(b);}
-
-if(new URLSearchParams(location.search).get('native_app')==='1'&&host){const b=document.createElement('button');b.type='button';b.id='mac-native-core';b.textContent='Schwebender Kern';b.onclick=async()=>{try{window.JarvisDesktopView?.('core');await api('/api/mac-app/mode',{mode:'core'});}catch(e){window.JarvisBridge?.message('error',e.message);}};host.append(b);}

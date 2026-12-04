@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as folder:
    time.sleep(.03)
   raise AssertionError(buddy.status.get())
  try:
-  wait(lambda:buddy.client.token);assert ready.read_text()=='visible';assert buddy.root.winfo_ismapped();buddy.input.set('Hallo');buddy.send();wait(lambda:'antwortet' in buddy.status.get());assert 'Sir, das native' in buddy.transcript.get('1.0','end');assert app.store.history()==[]
+  wait(lambda:buddy.client.token);assert ready.read_text()=='visible';assert buddy.root.winfo_ismapped();buddy.input.set('Hallo');buddy.send();wait(lambda:'Schön, dich zu hören' in buddy.status.get());assert 'Hallo, Sir' in buddy.transcript.get('1.0','end');assert app.store.history()==[]
   x,y=buddy.root.winfo_x(),buddy.root.winfo_y();buddy.drag_start(SimpleNamespace(widget=buddy.canvas,x_root=200,y_root=200));buddy.drag_move(SimpleNamespace(x_root=240,y_root=230));buddy.root.update();assert buddy.root.winfo_x()==x+40 and buddy.root.winfo_y()==y+30
   state=json.loads(path.read_text());state.update(mode='island',sequence=2,wandering=True);path.write_text(json.dumps(state));wait(lambda:buddy.mode=='island');buddy.root.focus_force();buddy.last_input=time.monotonic()-20;x=buddy.root.winfo_x();wait(lambda:buddy.root.winfo_x()!=x,timeout=4)
   state.update(wandering=False);path.write_text(json.dumps(state));wait(lambda:not buddy.config['wandering']);x=buddy.root.winfo_x();end=time.monotonic()+.5

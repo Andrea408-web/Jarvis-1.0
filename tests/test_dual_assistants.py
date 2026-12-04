@@ -26,6 +26,29 @@ class DualTests(unittest.TestCase):
    if data['status'] in {'completed','error','cancelled','interrupted'}:return data
    time.sleep(.01)
   self.fail('job did not terminate')
+ def test_greeting_skips_tools_and_dual_planning(self):
+  registry=Mock();registry.catalogue.side_effect=AssertionError('Greeting must not choose tools');self.app.assistant_tools=registry
+  for mode in ('qwen','dual'):
+   data=self.run_job(mode,'Hallo');self.assertEqual(data['status'],'completed');self.assertEqual(len(data['messages']),1);self.assertEqual(data['messages'][0]['phase'],'answering');self.assertEqual(data['tools'],[])
+  registry.execute.assert_not_called()
+ def test_explicit_open_prepares_without_model_tool_guessing(self):
+  registry=Mock(max_steps=1);registry.catalogue.side_effect=AssertionError('Explicit opening must not guess tools');registry.execute.return_value={'requires_confirmation':True,'desktop':{'plan':{'state':'review'}}};self.app.assistant_tools=registry
+  for mode in ('qwen','dual'):
+   data=self.run_job(mode,'Öffne YouTube');self.assertEqual(data['status'],'completed');self.assertEqual(data['tools'][0]['name'],'desktop_prepare');self.assertEqual(data['execution'],'proposal_only')
+  self.assertEqual(registry.execute.call_count,2);self.assertEqual(registry.execute.call_args.args[:2],('desktop_prepare',{'goal':'Öffne YouTube'}))
+ def test_spoken_name_and_polite_opening_reach_real_desktop_preparation(self):
+  registry=Mock(max_steps=1);registry.catalogue.side_effect=AssertionError('Explicit opening must not guess tools');registry.execute.return_value={'requires_confirmation':True,'desktop':{'plan':{'state':'review'}}};self.app.assistant_tools=registry
+  for text in ('Gwen, öffne YouTube','Hey Qwen, kannst du bitte Safari öffnen?','Jarvis, würdest du mir Spotify starten?'):
+   data=self.run_job('dual',text);self.assertEqual(data['status'],'completed');self.assertEqual(data['tools'][0]['name'],'desktop_prepare');self.assertEqual(data['execution'],'proposal_only')
+  self.assertEqual([call.args[1]['goal'] for call in registry.execute.call_args_list],['Öffne YouTube','Öffne Safari','Öffne Spotify'])
+ def test_addressed_greeting_uses_no_tools_and_one_answer(self):
+  registry=Mock();registry.catalogue.side_effect=AssertionError('Greeting must not choose tools');self.app.assistant_tools=registry
+  for text in ('Gwen, Hallo','Hey Qwen, guten Morgen','Hallo Qwen'):
+   data=self.run_job('qwen',text);self.assertEqual(data['status'],'completed');self.assertEqual(len(data['messages']),1);self.assertEqual(data['tools'],[])
+ def test_tool_selection_has_own_short_system_without_contradictory_persona(self):
+  registry=self.registry();self.answers=[json.dumps({'tool':'none','args':{}}),'Sir, eine konkrete Erklärung.']
+  data=self.run_job('qwen','Erkläre mir, wie ein Bildschirm funktioniert.');self.assertEqual(data['status'],'completed')
+  selection=self.calls[0]['messages'];self.assertEqual(len(selection),2);self.assertIn('genau ein verfügbares Werkzeug oder none',selection[0]['content']);self.assertNotIn('kannst hier keine Apps',selection[0]['content']);registry.execute.assert_not_called()
  def test_single_assistants_have_separate_persistent_histories_and_owner_scope(self):
   self.answers=['Jarvis erklärt.','Qwen erklärt.'];jarvis=self.run_job();qwen=self.run_job('qwen')
   self.assertEqual(jarvis['status'],'completed');self.assertEqual(qwen['status'],'completed');self.assertEqual(len(self.calls),2)

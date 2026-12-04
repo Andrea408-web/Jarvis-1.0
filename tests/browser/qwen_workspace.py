@@ -29,14 +29,32 @@ with tempfile.TemporaryDirectory() as folder:
  try:
   with patch('backend.small_model.locate',return_value=(Path('server'),Path('qwen2.5-small.gguf'))),patch('backend.llamacpp.status',return_value={'ok':True}),sync_playwright() as pw:
    browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=browser.new_page(viewport={'width':1440,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.route('https://**/*',lambda r:r.abort())
-   page.goto('http://localhost:'+str(server.server_port));page.wait_for_function('()=>!!window.JarvisBrowserWorkspace&&!!window.JarvisDual');page.locator('#qwen-switch').click();page.locator('body.qwen-mode').wait_for();page.locator('#assistant-core-main[data-mode=qwen]').wait_for();page.wait_for_timeout(1100);assert page.locator('dialog[open]').count()==0
+   page.goto('http://localhost:'+str(server.server_port));page.wait_for_function('()=>!!window.JarvisBrowserWorkspace&&!!window.JarvisDual');page.locator('#qwen-switch').click();page.locator('body.qwen-mode').wait_for();page.locator('#assistant-core-main[data-mode=qwen]').wait_for();page.wait_for_timeout(1700);assert page.locator('dialog[open]').count()==0
    page.screenshot(path=str(root/'artifacts/jarvis-qwen-core-workspace.png'))
    page.locator('#browser-connect-open').click();page.locator('.browser-workspace-dialog input[type=checkbox]').check();page.get_by_role('button',name='Geöffneten Tab verbinden',exact=True).click();page.locator('.browser-workspace-dialog [role=status]').filter(has_text='Verbunden:').wait_for();page.locator('.browser-workspace-dialog').get_by_role('button',name='Schließen',exact=True).click()
    page.locator('#chat-input').fill('Bitte ergänze den Betreff im verbundenen Safari-Formular');page.locator('#chat-form').evaluate('e=>e.requestSubmit()');page.locator('#messages [data-actor=qwen]').wait_for();page.locator('.assistant-live-task [role=status]').filter(has_text='Abgeschlossen').wait_for();assert not actions;assert len(models)==3,models
    page.get_by_role('button',name='Browseraktion prüfen',exact=True).click();page.get_by_role('button',name='Bestätigen und ausführen',exact=True).click();assert not actions
    page.locator('.browser-workspace-dialog input[type=checkbox]').check();page.get_by_role('button',name='Bestätigen und ausführen',exact=True).click();page.locator('.browser-workspace-dialog [role=status]').filter(has_text='eingetragen').wait_for();assert len(actions)==1;page.locator('.browser-workspace-dialog').get_by_role('button',name='Schließen',exact=True).click()
-   page.locator('#dual-mode-open').click();page.locator('#assistant-core-main[data-mode=dual]').wait_for();page.wait_for_timeout(1100);assert page.locator('dialog[open]').count()==0;page.screenshot(path=str(root/'artifacts/jarvis-dual-core-workspace.png'))
+   page.locator('#dual-mode-open').click();page.locator('#assistant-core-main[data-mode=dual]').wait_for();page.wait_for_timeout(1700);assert page.locator('dialog[open]').count()==0;page.screenshot(path=str(root/'artifacts/jarvis-dual-core-workspace.png'))
    page.locator('#chat-input').fill('Prüft gemeinsam das verbundene Formular');page.locator('#chat-form').evaluate('e=>e.requestSubmit()');page.wait_for_function('()=>document.querySelectorAll(".assistant-live-task [role=status]").length===2&&Array.from(document.querySelectorAll(".assistant-live-task [role=status]")).every(e=>e.textContent.includes("Abgeschlossen"))');assert page.locator('#messages [data-actor=jarvis]').count()==2;assert page.locator('#messages [data-actor=qwen]').count()==2;assert len(actions)==1;assert not errors,errors
+   # Both modes must reach the existing command handler before inference.
+   page.evaluate("() => {const old=JarvisExtras.command;window.openCommands=[];JarvisExtras.command=async text=>{if(text==='Öffne YouTube'){openCommands.push(text);return {reply:'Öffnen an die vorhandene Desktop-Steuerung übergeben.',proposals:[]};}return old(text);};}")
+   previous=len(models)
+   for mode in ('dual','qwen'):
+    if mode=='qwen':page.locator('#qwen-switch').click();page.locator('body.qwen-mode').wait_for()
+    page.locator('#chat-input').fill('Öffne YouTube');page.locator('#chat-form').evaluate('e=>e.requestSubmit()');page.wait_for_function("n=>window.openCommands.length===n",arg=1 if mode=='dual' else 2)
+    page.wait_for_function('()=>!JarvisBridge.interaction().busy')
+   assert len(models)==previous;assert not errors,errors
+   # Artifact requests in DUAL must reach the real chat/workbench dispatcher,
+   # not be converted to a text-only collaboration job.
+   page.locator('#dual-mode-open').click()
+   routed=[]
+   def artifact(route):
+    routed.append(route.request.post_data_json['text']);route.fulfill(content_type='application/json',body=json.dumps({'reply':'Arbeitsauftrag im Dispatcher angekommen.','proposals':[]}))
+   page.route('**/api/chat',artifact)
+   for text in ('Baue mir ein 3D-Modell einer Tischlampe','Erstelle mir eine Website für einen Radladen'):
+    page.locator('#chat-input').fill(text);page.locator('#chat-form').evaluate('e=>e.requestSubmit()');page.wait_for_function('()=>!JarvisBridge.interaction().busy');assert routed[-1]==text
+   page.unroute('**/api/chat',artifact);assert len(models)==previous
    # Test the exact native DOM script separately on a rendered public-URL fixture.
    dom=browser.new_page();dom.route('https://example.com/**',lambda r:r.fulfill(content_type='text/html',body='<html><body><label>Betreff<input name="subject" value="DoNotRead"></label><input type="password" name="password" value="DoNotRead"><span hidden>HiddenSecret</span><button onclick="this.dataset.count=String(Number(this.dataset.count||0)+1)">Weiter</button></body></html>'));dom.goto('https://example.com/form')
    def run(arg):return dom.evaluate('(v)=>JSON.parse((0,eval)("(function(ARG){return "+v.source+";})("+JSON.stringify(v.arg)+")"))',{'arg':arg,'source':DOM})

@@ -9,6 +9,10 @@ class DeviceToolTests(unittest.TestCase):
  def test_research_reads_sources_without_saving_chat_or_creating_actions(self):
   self.app.web.reader=lambda url:('<a class="result__a" href="https://example.com/solar">Solar</a>' if url.startswith(SEARCH) else '<p>Ein Solarmodul braucht einen passenden Laderegler für die Batterie, damit die Ladung kontrolliert wird.</p>',url)
   result=local_tool_answer(self.app,{'text':'Aeris, recherchiere Solarmodule','history':[]});self.assertIn('Laderegler',result['reply']);self.assertEqual(result['sources'][0]['url'],'https://example.com/solar');self.assertEqual(self.app.store.history(),[]);self.assertIsNone(self.app.desktop.plan)
+ def test_qwen_spoken_alias_research_uses_same_read_only_search(self):
+  self.app.web.intent=Mock(return_value='web');self.app.web.answer=Mock(return_value={'reply':'Quelle gelesen.','sources':[]})
+  result=local_tool_answer(self.app,{'text':'Gwen, recherchiere Solarmodule','history':[]})
+  self.app.web.answer.assert_called_once_with({'kind':'web','query':'recherchiere Solarmodule'});self.assertEqual(result['reply'],'Quelle gelesen.');self.assertEqual(self.app.store.history(),[]);self.assertIsNone(self.app.desktop.plan)
  def test_disabled_search_and_invalid_context_do_not_use_model(self):
   self.app.store.update_settings({'web_enabled':False});self.assertIn('ausgeschaltet',local_tool_answer(self.app,{'text':'Recherchiere Solarmodule'})['reply'])
   with self.assertRaises(ValueError):local_tool_answer(self.app,{'text':'Recherchiere Solarmodule','history':[{'role':'system','content':'bad'}]})

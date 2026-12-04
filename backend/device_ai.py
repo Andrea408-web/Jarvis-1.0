@@ -80,7 +80,7 @@ def local_tool_answer(app, body):
  import re
  text=body.get('text')
  if not isinstance(text,str) or not 1<=len(text.strip())<=2000:return None
- text=re.sub(r'^(?:jarvis|astra|aeris)[,: ]+','',text.strip(),flags=re.I)
+ text=re.sub(r'^(?:jarvis|astra|aeris|qwen|quen|gwen|kwen)[,: ]+','',text.strip(),flags=re.I)
  web=app.web.intent(text)=='web'
  if not requested(text) and not web:return None
  history=body.get('history',[])

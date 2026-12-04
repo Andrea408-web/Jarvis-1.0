@@ -1,5 +1,6 @@
 """Dependency-free, authenticated local JARVIS HTTP application."""
 from __future__ import annotations
+from .qwen_voice import speaker as qwen_speaker
 
 import argparse
 import base64
@@ -189,7 +190,7 @@ class Application:
     def chat(self, text, owner='local'):
         if not isinstance(text, str) or not text.strip() or len(text) > 12000:
             raise ValueError('Bitte eine Nachricht mit 1 bis 12.000 Zeichen eingeben.')
-        text=re.sub(r'^(?:aeris|abriss|astra|asta|astda|astrid|asuka|jarvis)[,: ]+(?=(?:ich|mein|wie|wer|was|wo|wann|warum|wieso|kannst|könntest|würdest|öffne|starte|mach|erstelle|baue|modelliere|bitte|hallo|hi|danke|erklär|sag|zeig|nenne|schreibe|schreib|notiere|speichere|tippe|bewege|wieviel|rechne|berechne|eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|[0-9]+|chat|vergiss|lösche|alles|abbrechen|stopp?)\b)','',text.strip(),flags=re.I)
+        text=re.sub(r'^(?:aeris|abriss|astra|asta|astda|astrid|asuka|jarvis|qwen|quen|gwen|kwen)[,: ]+(?=(?:ich|mein|wie|wer|was|wo|wann|warum|wieso|kannst|könntest|würdest|öffne|starte|mach|erstelle|baue|modelliere|bitte|hallo|hi|danke|erklär|sag|zeig|nenne|schreibe|schreib|notiere|speichere|tippe|bewege|wieviel|rechne|berechne|eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|[0-9]+|chat|vergiss|lösche|alles|abbrechen|stopp?)\b)','',text.strip(),flags=re.I)
         from .request_language import normalize
         text=normalize(text)
         from .qwen_mode import requested as qwen_requested,select as select_qwen
@@ -601,7 +602,7 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/api/qwen-runtime/status':
                 from .qwen_runtime import status
                 return self._json({**status(),'installation':app.model_setup.status()})
-            if path=='/api/qwen-voice/status':return self._json({**app.qwen_voice.status(),'engine_ready':app.natural_voice.status()['installed'],'download_limit_bytes':98000000,'installation':app.qwen_voice_setup.status()})
+            if path=='/api/qwen-voice/status':return self._json({**qwen_speaker(app).status(),'engine_ready':app.natural_voice.status()['installed'],'download_limit_bytes':98000000,'installation':app.qwen_voice_setup.status()})
             if path=='/api/public-cameras':
                 from .public_cameras import catalogue
                 return self._json(catalogue())
@@ -736,10 +737,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(app.qwen_voice_setup.start(body),202)
             if path=='/api/assistant-speech/cancel' and method=='POST':
                 if set(body)!={'id','actor'} or body['actor'] not in {'jarvis','qwen','dual'}:raise ValueError('Sprachkennung und Assistent angeben.')
-                return self._json((app.dual_voice if body['actor']=='dual' else app.qwen_voice if body['actor']=='qwen' else app.natural_voice).cancel(body['id']))
+                return self._json((app.dual_voice if body['actor']=='dual' else qwen_speaker(app) if body['actor']=='qwen' else app.natural_voice).cancel(body['id']))
             if path=='/api/assistant-speech' and method=='POST':
                 if set(body)-{'text','preset','id','background','actor'} or body.get('actor') not in {'jarvis','qwen','dual'}:raise ValueError('Gültigen Assistenten und Sprachtext angeben.')
-                voice=app.dual_voice if body['actor']=='dual' else app.qwen_voice if body['actor']=='qwen' else app.natural_voice
+                voice=app.dual_voice if body['actor']=='dual' else qwen_speaker(app) if body['actor']=='qwen' else app.natural_voice
                 audio=voice.synthesize(body.get('text'),body.get('preset','jarvis'),request_id=body.get('id'),background=body.get('background',False));self._headers(200,'audio/wav',len(audio));return self.wfile.write(audio)
 
             if path=='/api/web-routines' and method=='POST':return self._json(app.web_routines.create(body),201)
@@ -817,7 +818,7 @@ class Handler(BaseHTTPRequestHandler):
                 if set(body)-{'text','preset','id','background','actor'}:raise ValueError('Unbekannte Sprachfelder.')
                 actor=body.get('actor',app.store.settings().get('assistant_identity'))
                 if 'actor' in body and actor not in {'jarvis','qwen'}:raise ValueError('Unbekannter Sprecher.')
-                speaker=app.qwen_voice if path=='/api/speech' and actor=='qwen' else app.natural_voice
+                speaker=qwen_speaker(app) if path=='/api/speech' and actor=='qwen' else app.natural_voice
                 audio=speaker.synthesize(body.get('text'),body.get('preset','jarvis'),request_id=body.get('id'),background=body.get('background',False)) if 'id' in body or 'background' in body else speaker.synthesize(body.get('text'),body.get('preset','jarvis'))
                 self._headers(200,'audio/wav',len(audio))
                 return self.wfile.write(audio)

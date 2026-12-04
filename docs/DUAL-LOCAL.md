@@ -61,3 +61,9 @@ iPhone/iPad über den vorhandenen gepaarten HTTPS-Zugang verbinden. **Dual** öf
 ## Prüfstand
 
 Automatisierte Unit- und Browserprüfungen decken lokale Modellaufrufe, Reihenfolge, Werkzeugdaten, Eigentümer-/Speichertrennung, Abbruch, Dokumentextraktion, Briefings und zwei abwechselnd abgespielte WAV-Ausgaben ab. Modellantworten und WAVs in diesen Integrationstests sind kontrollierte Testdaten. Kein Test behauptet echte Mac-/iOS-Ausführung, Qualität der 3B-Antworten oder perfekt menschlichen Klang. Das Produkt verwendet ohne laufende reale Engine keine vorgefertigten KI-Antworten.
+
+## Stimmen und mobile Grenzen
+
+Unter **Stimmen startklar → Qwens Stimme** lassen sich Karlsson und das ruhigere Thorsten-Profil wählen. Thorsten verwendet vorhandene Dateien; Jarvis bleibt unverändert. Das Profil ist kein neu trainierter Sprecher. Dual verwendet die gewählte Quelle als leiseren Anteil.
+
+Handy/iPad bevorzugen im Automatikmodus den verbundenen Mac; **Nur auf diesem Gerät** bleibt lokal. Der mobile Dual-Knopf öffnet bei verbundenem Mac den vollständigen Arbeitsraum. Die spezielle kompakte 3D-/Website-Ergebnisoberfläche ist noch nicht integriert. Der Moduswechsel ersetzt oder vergrößert das vorhandene Sprachmodell nicht.

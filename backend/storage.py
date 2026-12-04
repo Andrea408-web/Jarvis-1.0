@@ -37,6 +37,7 @@ DEFAULT_SETTINGS = {
     "voice_enabled": False,
     "local_voice_uri": "",
     "voice_preset": "jarvis",
+    "qwen_voice_style": "karlsson",
     "voice_engine": "natural",
     "youtube_channel": "",
     "tiktok_channel": "",
@@ -170,6 +171,8 @@ class Store:
                 if not isinstance(value,str) or value not in {"bundled","natural","elevenlabs"}:
                     raise ValueError("Bitte eine vorhandene Sprachengine wählen.")
                 values[key]="natural" if value=="bundled" else value
+            elif key == "qwen_voice_style":
+                if not isinstance(value,str) or value not in {"karlsson","thorsten"}:raise ValueError("Bitte eine vorhandene Qwen-Stimme wählen.")
             elif key == "voice_preset":
                 if not isinstance(value,str) or value not in {"jarvis","clear","system"}:
                     raise ValueError("Bitte ein vorhandenes Stimmprofil wählen.")

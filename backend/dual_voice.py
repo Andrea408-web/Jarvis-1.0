@@ -2,6 +2,7 @@
 import threading
 from .voice_mix import decode,encode,mix,speech_text
 from .providers import ProviderError
+from .qwen_voice import speaker
 
 class DualVoice:
     def __init__(self,app):
@@ -12,7 +13,7 @@ class DualVoice:
         with self.lock:
             event=self.events.get(request_id)
             if event:event.set()
-        self.app.natural_voice.cancel(request_id);self.app.qwen_voice.cancel(request_id)
+        self.app.natural_voice.cancel(request_id);speaker(self.app).cancel(request_id)
         return {'ok':True}
 
     def synthesize(self,text,preset='jarvis',request_id=None,background=False):
@@ -31,7 +32,7 @@ class DualVoice:
                 if event.is_set():raise ValueError('Sprachausgabe gestoppt.')
                 primary=self.app.natural_voice.synthesize(speech_text(part),preset,request_id=request_id,background=background)
                 if event.is_set():raise ValueError('Sprachausgabe gestoppt.')
-                secondary=self.app.qwen_voice.synthesize(part,preset,request_id=request_id,background=background)
+                secondary=speaker(self.app).synthesize(part,preset,request_id=request_id,background=background)
                 waveform,rate=decode(mix(primary,secondary,event));output.extend(waveform)
                 if remaining:output.extend([0.]*round(rate*.06))
             return encode(output,rate)

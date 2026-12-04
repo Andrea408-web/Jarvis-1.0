@@ -94,3 +94,20 @@ class QwenVoiceSetup:
    with self.lock:self.state={'state':'done','message':'Fertig. Jarvis, Qwen und Dual können jetzt sprechen.'}
   except Exception as e:
    with self.lock:self.state={'state':'error','message':str(e) if isinstance(e,ValueError) else 'Die Einrichtung wurde unterbrochen. Bitte erneut auf Stimmen fertig einrichten tippen.'}
+
+
+class ThorstenQwen:
+ """Optional natural alternative, reusing installed Thorsten; no download or new speaker claim."""
+ def __init__(self,app):self.app=app
+ def synthesize(self,text,preset='jarvis',request_id=None,background=False):
+  from .voice_mix import soften,speech_text
+  if not isinstance(text,str):raise ValueError('Bitte einen Text zum Vorlesen angeben.')
+  return soften(self.app.natural_voice.synthesize(speech_text(text),'system' if preset=='jarvis' else preset,request_id=request_id,background=background))
+ def cancel(self,request_id):return self.app.natural_voice.cancel(request_id)
+ def status(self):
+  return {**self.app.natural_voice.status(),'name':'Thorsten · Qwen · ruhiges Profil','profile':'thorsten','message':'Vorhandene Thorsten-Stimme mit ruhigem Qwen-Sprechtempo. Kein neuer Sprecher und kein Download.'}
+
+def speaker(app):
+ store=getattr(app,'store',None)
+ if store is not None and store.settings().get('qwen_voice_style')=='thorsten':return ThorstenQwen(app)
+ return app.qwen_voice

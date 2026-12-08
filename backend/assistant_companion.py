@@ -12,6 +12,9 @@ def message(app,body,owner):
  if set(body)!={'actor','text'} or not isinstance(body['text'],str) or not 1<=len(body['text'].strip())<=2000:raise ValueError('Bitte eine Nachricht bis 2000 Zeichen eingeben.')
  text=body['text'].strip();hello=greeting(text)
  if hello:return {'reply':hello,'proposals':[],'pending':None,'conversation_only':True}
+ from .connections import requested
+ service=requested(text)
+ if service:return {'reply':'Die persönlichen Apple-Verbindungen öffnest du im Verbindungsfenster, Sir.','view':'connections','service':service,'proposals':[]}
  value=command_text(text)
  if re.fullmatch(r'(?:stopp?|stoppe|abbrechen|auftrag stoppen)[.! ]*',value,re.I):
   app.desktop.stop();return {'reply':'Mac-Aktionen gestoppt, Sir.','proposals':[]}

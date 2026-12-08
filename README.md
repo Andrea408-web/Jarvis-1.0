@@ -198,3 +198,7 @@ Agentenaufträge werden vor dem Sprachmodell durch das Backend erkannt; nur tats
 ## iPad und unterwegs
 
 Eigener iPad-Modus, lokale Notizen, Planer, Pencil-Skizzen und Markenstudio auf allen Geräten: [Einrichtung und Offline-Grenzen](docs/IPAD-UNTERWEGS.md). Im Kontrollzentrum „iPad / Unterwegs“ bzw. „Markenstudio“ wählen.
+
+## Apple Mail, Kalender und Erinnerungen
+
+**Verbindungen** nutzt die auf deinem Mac eingerichteten Apple-Apps. Ungelesene Mails lesen, ausgewählte Texte mit der vorhandenen lokalen KI besprechen, Antwortentwürfe öffnen, nach Vorschau archivieren sowie Kalender/Erinnerungen und einen frischen Überblick anzeigen. Stimmen und bisherige Oberfläche bleiben erhalten. Kein OpenJarvis-Komplettinstaller und keine neuen Modelle nötig. [Einrichtung, Datenschutz und Beziehung zu OpenJarvis](docs/OPENJARVIS-VERBINDUNGEN.md).

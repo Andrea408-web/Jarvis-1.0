@@ -42,6 +42,7 @@ ALLOWED={'backend/small_voice_setup.py','backend/voice_mix.py','backend/dual_voi
 
 RETIRED={'frontend/astra-panel.js', 'frontend/companion.js', 'frontend/astra-panel.html', 'JARVIS-Astra-aktualisieren.command', 'backend/companion_window.js', 'docs/ASTRA.md', 'frontend/astra.css', 'frontend/companion.css', 'frontend/astra.js', 'frontend/companion-actions.js', 'updates/JARVIS-Astra-Update.zip', 'backend/astra_panel.js'}
 ALLOWED=ALLOWED|RETIRED|{'frontend/desktop-control.js', 'frontend/assistant-companion-web.js', 'frontend/desktop-control.css', 'backend/assistant_companion.py', 'frontend/assistant-companion.js', 'frontend/assistant-companion.html', 'frontend/assistant-companion.css'}
+ALLOWED=ALLOWED|{'frontend/connections.css', 'docs/OPENJARVIS-VERBINDUNGEN.md', 'backend/connections.py', 'frontend/connections.js', 'backend/apple_connections.js', 'frontend/connections.html'}
 
 def payload_files(encoded=PAYLOAD_B64,checksum=PAYLOAD_SHA):
     raw=base64.b64decode(encoded,validate=True)

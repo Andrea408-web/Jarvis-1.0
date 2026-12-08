@@ -247,7 +247,7 @@ class DualAssistants:
         goal=opening_goal(j['text'])
         if goal:return registry,{'tool':'desktop_prepare','args':{'goal':goal}}
         tools=registry.catalogue()
-        if not isinstance(tools,list) or len(tools)>8:raise ValueError('Der Werkzeugkatalog ist ungültig.')
+        if not isinstance(tools,list) or len(tools)>12:raise ValueError('Der Werkzeugkatalog ist ungültig.')
         if not tools:return None,None
         variants=[{'type':'object','properties':{'tool':{'type':'string','enum':['none']},'args':{'type':'object','properties':{},'additionalProperties':False}},'required':['tool','args'],'additionalProperties':False}]
         names=set()

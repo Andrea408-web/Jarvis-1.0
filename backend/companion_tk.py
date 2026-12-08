@@ -77,6 +77,9 @@ class Buddy:
    if self.screen:
     return self.client.request('/api/assistant-companion/observe',{'actor':self.actor,'text':text})['reply']
    result=self.client.request('/api/assistant-companion/message',{'actor':self.actor,'text':text})
+   if result.get('view')=='connections':
+    import webbrowser
+    webbrowser.open(self.client.base+'/connections?service='+result.get('service','mail'))
    if result.get('input_access'):
     self.events.put((lambda _:self.change_mode('helper'),None,None))
    def prepared(data):

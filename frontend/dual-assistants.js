@@ -69,6 +69,7 @@ function renderInline(data){
  for(const[index,tool]of(data.tools||[]).entries()){
   const key='tool:'+index;if(inlineSeen.has(key))continue;inlineSeen.add(key);const result=tool.result||{},card=window.JarvisBridge.message('notice',result.error||result.reply||result.message||({browser_inspect:'Verbundene Safari-Seite gelesen: '+(result.title||result.url||''),app_inspect:'App-Oberfläche gelesen.',routines_status:'Gespeicherte Website-Prüfungen geladen.'}[tool.name]||'Lokales Werkzeug abgeschlossen.'));
   window.JarvisApps?.sources(card,result.sources||[]);
+  if(result.view==='connections')button('Verbindungen öffnen',card,()=>window.JarvisConnections.open());
   if(result.requires_confirmation&&result.browser)button('Browseraktion prüfen',card,()=>window.JarvisBrowserWorkspace.review(result.browser));
   if(result.requires_confirmation&&result.desktop)button('Desktop-Ablauf prüfen',card,()=>window.JarvisLocalTools.reviewDesktop(result.desktop));
  }

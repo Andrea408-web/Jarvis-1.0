@@ -19,6 +19,7 @@ from pathlib import Path
 
 DEFAULT_SETTINGS = {
     "assistant_identity": "jarvis",
+    "connections_enabled": {"mail": False, "calendar": False, "reminders": False},
     "user_name": "",
     "user_address": "Master",
     "ai_provider": "gemini",
@@ -106,6 +107,7 @@ class Store:
 
     def settings(self) -> dict:
         result = dict(DEFAULT_SETTINGS)
+        result["connections_enabled"] = dict(DEFAULT_SETTINGS["connections_enabled"])
         with self._connect() as db:
             for row in db.execute("SELECT name, value FROM settings"):
                 if row["name"] in DEFAULT_SETTINGS:
@@ -136,6 +138,8 @@ class Store:
                 if not isinstance(value,str) or not 1<=len(value)<=30 or not all(c.isalpha() or c in " -" for c in value):raise ValueError("Bitte eine kurze Anrede eingeben.")
             elif key == "user_name":
                 if not isinstance(value,str) or len(value)>60 or (value and not all(char.isalpha() or char in " -’\'" for char in value)):raise ValueError("Bitte nur einen kurzen Namen eingeben.")
+            elif key == "connections_enabled":
+                if not isinstance(value,dict) or set(value)!={"mail","calendar","reminders"} or any(type(v)is not bool for v in value.values()):raise ValueError("Ungültige Verbindungsfreigaben.")
             elif key == "assistant_identity":
                 if not isinstance(value,str) or value not in {"jarvis","aeris","qwen"}:raise ValueError("Bitte Jarvis, Aeris oder Qwen auswählen.")
             elif key == "ai_provider":

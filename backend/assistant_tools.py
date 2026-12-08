@@ -10,6 +10,7 @@ class ToolRegistry:
  def catalogue(self):
   def schema(properties,required):return {'type':'object','properties':properties,'required':required,'additionalProperties':False}
   return [
+   {'name':'connections_status','description':'Prüft nur die ausdrücklich aktivierten Mail-/Kalender-/Erinnerungen-Freigaben. Keine Mailtexte lesen oder Aktionen ausführen. Für persönliche Daten den Verbindungen-Dialog öffnen.','parameters':schema({},[])},
    {'name':'web_search','description':'Aktuelle öffentliche Internetquellen lesen. Keine Anmeldung oder Website-Klicks.','parameters':schema({'query':{'type':'string','minLength':1,'maxLength':1000}},['query'])},
    {'name':'system_status','description':'Tatsächlichen Systemzustand des Jarvis-Rechners lesen.','parameters':schema({},[])},
    {'name':'desktop_prepare','description':'Mac-Aktion als geprüften Ablauf vorbereiten. Führt sie nicht aus; eine menschliche Bestätigung ist erforderlich.','parameters':schema({'goal':{'type':'string','minLength':1,'maxLength':600}},['goal'])},
@@ -21,6 +22,9 @@ class ToolRegistry:
   ]
  def execute(self,name,args,owner='local'):
   if not isinstance(args,dict):raise ValueError('Werkzeugargumente müssen ein Objekt sein.')
+  if name=='connections_status':
+   if args:raise ValueError('Verbindungsstatus braucht keine Argumente.')
+   return {'services':self.app.connections.status()['services'],'view':'connections','reply':'Die vorhandenen Freigaben sind geprüft. Persönliche Einträge werden nur im Verbindungen-Dialog nach deiner Auswahl geladen.'}
   if name=='app_inspect':
    if set(args)!={'app'} or not isinstance(args['app'],str) or not 1<=len(args['app'])<=80:raise ValueError('Bitte eine konkrete App nennen.')
    from .input_access import inspect_app

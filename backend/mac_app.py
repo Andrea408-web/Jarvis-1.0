@@ -66,6 +66,16 @@ def request_mode(mode='main',data_dir=None):
     return {'ok':True,'mode':mode,'message':'Fensteranzeige angefordert; kein Geräteauftrag ausgeführt.'}
 
 
+def request_wake(data_dir=None):
+    if platform.system()!='Darwin':raise ValueError('Das globale Aufwecken benötigt deinen Mac.')
+    info=status(data_dir)
+    if not info['installed']:raise ValueError('Erstelle zuerst Jarvis.app über Mac-App & Zugriff.')
+    if info['update_required']:raise ValueError('Aktualisiere zuerst Jarvis.app, damit der neue Aufweckweg verfügbar ist.')
+    _write(paths(data_dir)['state'],{'mode':'main','wake':True,'sequence':time.time_ns()})
+    subprocess.run(['/usr/bin/open',info['path']],check=True,timeout=5)
+    return {'ok':True,'message':'Aufwecken angefordert. Die App bestätigt die sichtbare Oberfläche; keine Aufnahme wurde im Hintergrund gestartet.'}
+
+
 def _json(path,token=''):
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),_NoRedirect())
     request=urllib.request.Request(URL+path,headers={'X-Jarvis-Token':token})

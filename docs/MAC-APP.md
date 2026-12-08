@@ -31,3 +31,15 @@ Nach dem Programmupdate die alte Jarvis.app mit **Cmd+Q** beenden. Im vorhandene
 ## Prüfstand
 
 Automatisierte Tests prüfen App-Paketaufbau mit simuliertem macOS-Compiler, Besitzprüfung vor dem Überschreiben, sichere Loopback-Verbindung, Wiederverwendung einer bestehenden Engine und Prozessbereinigung. Der hier verfügbare Cloud-Rechner ist Linux. Ein echter macOS-Build, WebKit-Sprachfreigaben, Gatekeeper und native Fensteraktivierung müssen direkt am Mac geprüft werden. Der Installer meldet Fehler statt eine fehlende App als eingerichtet auszugeben.
+
+## „Hey Jarvis“ außerhalb des Browsers
+
+Der Programm-Updater erstellt oder aktualisiert die eigene Mac-App, wenn die macOS-Werkzeuge verfügbar sind. Sonst **Werkzeuge → Mac-App & Zugriff → App erstellen / aktualisieren** wählen. Dann die App vollständig beenden und neu öffnen.
+
+Einmalig in **Systemeinstellungen → Bedienungshilfen → Sprachsteuerung** die Sprachsteuerung aktivieren. macOS kann dafür Sprachdateien laden. Unter **Befehle → +** einen eigenen Befehl einrichten:
+
+- Ausdruck: **Hey Jarvis**
+- Verwendung: **Beliebige App**
+- Aktion: **Finder-Objekte öffnen** beziehungsweise **App öffnen**, dann `~/Applications/Jarvis.app` auswählen.
+
+Damit übernimmt macOS das globale Aktivierungswort. Beim Öffnen oder Zurückholen begrüßt Jarvis dich mit der vorhandenen Stimme und aktiviert das Gespräch, soweit die WebKit-Spracherkennung verfügbar ist. Andernfalls liegt der Fokus im Eingabefeld: über macOS-Sprachsteuerung diktieren und „Drücke Eingabetaste“ sagen. **Aufwecken testen** prüft das Öffnen, richtet aber keinen Systembefehl ein. Der Browser muss dafür nicht geöffnet bleiben; macOS-Sprachsteuerung muss aktiv sein. Die App installiert keinen eigenen versteckten Mikrofon-Dienst.

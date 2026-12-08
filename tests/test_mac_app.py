@@ -10,6 +10,12 @@ class MacAppTests(unittest.TestCase):
   result=subprocess.run(['node','tests/mac_app_host_test.js'],cwd=mac_app.ROOT,capture_output=True,text=True,timeout=10)
   self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
+ def test_wake_requires_owned_current_app_and_only_requests_foreground(self):
+  with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Darwin'),patch.object(mac_app,'status',return_value={'installed':True,'update_required':False,'path':'/Applications/Jarvis.app'}),patch.object(mac_app.subprocess,'run') as open_app:
+   data=mac_app.request_wake(folder);self.assertTrue(data['ok']);state=json.loads(mac_app.paths(folder)['state'].read_text());self.assertTrue(state['wake']);self.assertEqual(state['mode'],'main');open_app.assert_called_once_with(['/usr/bin/open','/Applications/Jarvis.app'],check=True,timeout=5)
+  with patch.object(mac_app.platform,'system',return_value='Darwin'),patch.object(mac_app,'status',return_value={'installed':False}):
+   with self.assertRaises(ValueError):mac_app.request_wake()
+
  def test_non_mac_status_is_read_only_and_install_refuses(self):
   with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Linux'),patch.object(mac_app,'running_server') as probe:
    data=Path(folder)/'not-created';status=mac_app.status(data);self.assertFalse(status['supported']);self.assertFalse(data.exists());probe.assert_not_called()

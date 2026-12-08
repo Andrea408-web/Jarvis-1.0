@@ -1,6 +1,6 @@
 /* Local stay-open Mac app. Loading/recovery controls are native, independent of WebKit. */
 ObjC.import('Cocoa');ObjC.import('WebKit');
-var CONFIG=__JARVIS_CONFIG__,windowRef=null,web=null,task=null,loaded=false,mode='main',sequence=-1,failed=false,linksDelegate=null,navigationDelegate=null,actions=null,statusLabel=null,messageLabel=null,pageDeadline=0,probePending=false,loadGeneration=0,startupDeadline=0;
+var CONFIG=__JARVIS_CONFIG__,windowRef=null,web=null,task=null,loaded=false,mode='main',sequence=-1,failed=false,linksDelegate=null,navigationDelegate=null,actions=null,statusLabel=null,messageLabel=null,pageDeadline=0,probePending=false,loadGeneration=0,startupDeadline=0,wakePending=false,wakeProbe=false;
 function textFile(path){var error=Ref();var data=$.NSString.stringWithContentsOfFileEncodingError(path,$.NSUTF8StringEncoding,error);return data?ObjC.unwrap(data):'';}
 function showMessage(message){if(statusLabel)statusLabel.stringValue=message;if(messageLabel){messageLabel.stringValue='Jarvis\n\n'+message+'\n\nOben kannst du erneut laden oder die lokale Oberfläche im Browser öffnen.';messageLabel.hidden=false;}}
 
@@ -43,14 +43,14 @@ function setup(){
  var log=$.NSFileHandle.fileHandleForWritingAtPath(CONFIG.log);task.standardOutput=log;task.standardError=log;task.launch;
 }
 function safeSetup(){startupDeadline=Date.now()+90000;try{setup();}catch(error){var message='Jarvis konnte das App-Fenster nicht vollständig starten: '+String(error.message||error);showMessage(message);if(windowRef)windowRef.makeKeyAndOrderFront(null);if(!messageLabel){var alert=$.NSAlert.alloc.init;alert.messageText='Jarvis konnte nicht starten';alert.informativeText=message;alert.runModal;}}}
-function run(){safeSetup();}
-function reopen(){if(!windowRef)safeSetup();if(windowRef)front('main');}
+function run(){wakePending=true;safeSetup();}
+function reopen(){wakePending=true;if(!windowRef)safeSetup();if(windowRef)front('main');}
 function idle(){
  if(!windowRef)return 1;
  try{var state=JSON.parse(textFile(CONFIG.ready));if(state.ready&&!loaded){loaded=true;navigate();}}catch(error){if(loaded)loadError('Die Oberfläche konnte nicht angefordert werden: '+String(error.message||error));}
- try{var state=JSON.parse(textFile(CONFIG.state));if(state.sequence!==sequence){sequence=state.sequence;front(state.mode);}}catch(_){}
+ try{var state=JSON.parse(textFile(CONFIG.state));if(state.sequence!==sequence){sequence=state.sequence;front(state.mode);if(state.wake)wakePending=true;}}catch(_){}
  if(windowRef.isVisible)$.NSString.stringWithString('visible').writeToFileAtomicallyEncodingError(CONFIG.visible,true,$.NSUTF8StringEncoding,null);else $.NSFileManager.defaultManager.removeItemAtPathError(CONFIG.visible,null);
  if(!loaded&&!failed&&startupDeadline&&Date.now()>startupDeadline)loadError('Die lokale Engine meldet sich seit 90 Sekunden nicht. Jarvis vollständig beenden und neu öffnen oder den lokalen Start im Terminal prüfen.');
  if(task&&!task.running&&!loaded&&!failed){var lines=textFile(CONFIG.log).trim().split('\n');loadError('Die lokale Engine konnte nicht starten. '+(lines[lines.length-1]||'Prüfe Python und deine bisherige Jarvis-Installation.'));}
- checkPage();return 1;
+ checkPage();if(wakePending&&!wakeProbe&&loaded&&!failed&&web&&pageDeadline===0){wakeProbe=true;web.evaluateJavaScriptCompletionHandler("if(window.JarvisMacWake){JarvisMacWake.activate();true;}else false;",function(value,error){wakeProbe=false;if(!error){try{if(ObjC.unwrap(value))wakePending=false;}catch(_){}}});}return 1;
 }

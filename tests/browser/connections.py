@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as folder:
    def supported(route):
     data=route.fetch().json();data.update(supported=True,can_configure=True);route.fulfill(json=data)
    page.route('**/api/connections/status',supported);page.goto(base);page.wait_for_function('()=>!!window.JarvisConnections');assert not calls
-   page.locator('#connections-open').click();panel=page.locator('#connections-dialog');panel.wait_for(state='visible');assert not calls
+   page.locator('#workspace-tools-open').click();page.locator('#connections-open').click();panel=page.locator('#connections-dialog');panel.wait_for(state='visible');assert not calls
    mail=panel.locator('.connection-service').filter(has_text='Apple Mail');mail.get_by_role('button',name='Verbinden',exact=True).click();panel.get_by_text('Projekt <img src=x onerror=alert(1)>',exact=True).wait_for();assert not page.evaluate('window.pwned');assert panel.locator('[data-list] img').count()==0
    panel.get_by_role('button',name='Nachricht ansehen',exact=True).click();panel.locator('[data-detail] pre').filter(has_text='PRIVATE-INBOX').wait_for();assert not page.evaluate('window.pwned')
    panel.get_by_label('Frage oder Auftrag zur Nachricht').fill('Fasse die Mail zusammen');panel.get_by_role('button',name='Jarvis lokal fragen',exact=True).click();panel.locator('[data-detail] pre').filter(has_text='Termin zusammengefasst').wait_for();assert app.store.history()==[]

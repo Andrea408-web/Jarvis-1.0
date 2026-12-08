@@ -1,6 +1,6 @@
 # Persönliche Verbindungen nach OpenJarvis-Vorbild
 
-Die vorhandene Jarvis-Oberfläche, Stimmen und lokale KI bleiben erhalten. Neu ist **Verbindungen** im bisherigen Schnellzugriff bzw. im Gerätebereich. Du kannst auch „Zeig meine Mails“, „Öffne Verbindungen“ oder „Zeig meinen Kalender“ sagen.
+Die vorhandene Jarvis-Oberfläche, Stimmen und lokale KI bleiben erhalten. Neu ist **Verbindungen** unter **Werkzeuge → Alltag & Verbindungen**. Du kannst auch „Zeig meine Mails“, „Öffne Verbindungen“ oder „Zeig meinen Kalender“ sagen.
 
 ## Apple Mail / iCloud verbinden
 
@@ -8,7 +8,7 @@ Die vorhandene Jarvis-Oberfläche, Stimmen und lokale KI bleiben erhalten. Neu i
 2. Die macOS-Abfrage für Mail erlauben. Falls sie abgelehnt wurde: Systemeinstellungen → Datenschutz & Sicherheit → Automation → den angezeigten Jarvis-/Terminal-/Python-Prozess → Mail.
 3. **Daten laden** zeigt bis zu 20 ungelesene Nachrichten aus dem Posteingang. Nachricht ansehen lädt einen Textauszug, ohne selbst den Gelesen-Status zu setzen.
 4. **Jarvis lokal fragen** kann den gewählten Auszug erklären oder eine Antwort entwerfen. Das vorhandene llama.cpp-Modell muss laufen. Es wird kein neues Modell und kein Cloud-Anbieter gestartet.
-5. Ein Entwurf lässt sich nach Vorschau und Bestätigung in Apple Mail als Antwort öffnen. Dabei wird nichts automatisch versendet. Der bisherige separate, bestätigte Mail-/Sprachnachrichten-Versand bleibt erhalten.
+5. Ein Entwurf lässt sich nach Vorschau und Bestätigung in Apple Mail als Antwort öffnen. Alternativ lässt sich **Antwortversand prüfen** wählen: Die Vorschau zeigt den echten Empfänger. Erst **Senden bestätigen** gibt den Versand frei. Ein bloßes „Ja“ versendet nichts. Der bisherige separate, bestätigte Mail-/Sprachnachrichten-Versand bleibt erhalten.
 6. **Archivieren …** zeigt zuerst Nachricht, Konto und das tatsächlich gefundene Archivziel. Erst **Bestätigen und ausführen** gibt die Änderung frei. Bei unklarem Versand-/Verschiebestatus keine automatische Wiederholung: zuerst in Apple Mail prüfen.
 
 Es gibt kein Passwortfeld in Jarvis. iCloud, Gmail und Outlook werden über ihre bereits in Apple Mail eingerichteten Konten verwendet. **Apple-App einrichten** öffnet die entsprechende App; dort kann ein fehlendes Konto eingerichtet werden. Auf dem iPhone/iPad benötigt diese Anbindung weiterhin den gekoppelten, laufenden Mac.
@@ -35,3 +35,11 @@ Erinnerungen zeigt offene Einträge und kann nach einer Vorschau/Bestätigung ei
 Funktionsvorbild ist [open-jarvis/OpenJarvis](https://github.com/open-jarvis/OpenJarvis), geprüft bei [Commit 4138ca7802fdf95ce9fd6d84d0d4784fe68c88c0](https://github.com/open-jarvis/OpenJarvis/tree/4138ca7802fdf95ce9fd6d84d0d4784fe68c88c0), insbesondere die Trennung von Datenverbindungen, Werkzeugen und Tagesüberblicken. OpenJarvis steht unter Apache-2.0.
 
 Diese Integration verwendet eigene, kleine Apple-Events-Adapter und den vorhandenen Jarvis-Server. Es wurde kein OpenJarvis-Quellcode übernommen und nicht der vollständige OpenJarvis-Stack installiert. Dessen Standardinstaller würde unter anderem Ollama/Modelle ergänzen; dessen Beispielkonfiguration nutzt andere Sprachdienste. Hier werden weder Modelle noch Stimmen ersetzt. Weitere OpenJarvis-Dienste (z. B. Google Drive, Slack, Notion) werden dadurch nicht als bereits verbunden ausgegeben.
+
+## Mit Mail sprechen
+
+Nach Mikrofonfreigabe **Mit Jarvis sprechen** einschalten. Das Gespräch bleibt im Mailfenster aktiv: „Zeig meine Mails“, „erste Mail“, „lies sie vor“, „fasse sie zusammen“, „antworte darauf, dass ich morgen komme“. Die Antwort wird zunächst zur Prüfung angezeigt. Zum tatsächlichen Versand „Senden bestätigen“ sagen oder den Bestätigungsknopf drücken.
+
+„Schreib eine E-Mail an Paul, dass ich später komme“ öffnet eine neue Nachricht. Auf dem Mac kann Jarvis lokal in Kontakte suchen; den passenden Treffer ausdrücklich auswählen, beispielsweise „Kontakt eins“. Danach „Betreff lautet Besprechung“, „Versand prüfen“ und schließlich „Senden bestätigen“. Freie Formulierungen werden nicht als Versandfreigabe behandelt. Ein Empfänger kann auch direkt eingetippt werden.
+
+Mail wird nur über die bestehende lokale Stimme vorgelesen; ein eingestellter Online-Sprachdienst erhält den Mailtext nicht automatisch. Spracherkennung des Browsers kann dagegen einen Browserdienst verwenden.

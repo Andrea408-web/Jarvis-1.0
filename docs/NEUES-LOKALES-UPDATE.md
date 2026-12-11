@@ -34,3 +34,8 @@ Eingabefelder bleiben bei schmalen Ansichten bedienbar, ausgeblendete Ansichten 
 Anrufe benötigen nur die **Zielnummer** im Jarvis-Dialog, kein zusätzliches Feld für die eigene Nummer und kein neues Jarvis-Telefonkonto. Nach Prüfen und Bestätigen öffnet sich die vorhandene Telefon-App. Eine eingerichtete SIM, Telefonanbieter oder ein Telefonkonto bleiben erforderlich und können eine Rufnummer übermitteln. Jarvis stellt keinen anonymen Anschluss bereit. WhatsApp erfordert weiterhin ein eingerichtetes WhatsApp-Konto; ein Kontaktlink startet keinen automatischen Anruf. Normale Telefon-Apps geben dieser Web-App keinen Gesprächston zur KI-Verarbeitung frei. Der Dialog behauptet deshalb keine laufende KI-Telefonverbindung.
 
 Eigenes „Hey Jarvis“: siehe **[Mac-App](MAC-APP.md)**. Vorhandene Thorsten-, Qwen- und Dual-Stimmen bleiben erhalten.
+
+
+## Persönliche gesprochene Hinweise
+
+Neu unter **Werkzeuge → Persönliche Hinweise**: Jarvis meldet sich nach freiwilliger Einrichtung zu bevorstehenden Apple-Kalenderterminen und neuen Mails mit passenden Wichtigkeitswörtern. Ruhezeiten, Vorlauf, Vorlesen privater Titel, Hintergrundausgabe über Jarvis.app und eine mögliche gesprochene Antwort sind getrennt einstellbar. „Hinweise aus“ beendet den Modus auch im geöffneten Mailfenster. Bestehende Stimmen und die gelbe Oberfläche bleiben erhalten. Siehe [Anleitung und Grenzen](PROAKTIVE-HINWEISE.md).

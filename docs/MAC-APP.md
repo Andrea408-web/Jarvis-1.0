@@ -46,3 +46,14 @@ Verwendet werden AVAudioEngine und SFSpeechRecognizer mit `requiresOnDeviceRecog
 Dieser Weg lädt selbst kein Modell, keine zusätzliche App und kein SDK herunter. macOS muss die deutsche Offline-Spracherkennung bereits bereitstellen. Hardware, Sprachunterstützung und Systemfreigaben können das einschränken. Auf iPhone/iPad kann die Web-App unter iOS nicht dauerhaft bei geschlossenem Bildschirm oder außerhalb der App auf ein Aktivierungswort lauschen.
 
 Der Cloud-Test führt den echten Erkennungscontroller gegen nachgebildete macOS-Schnittstellen aus (Freigaben, erzwungene Offline-Anfrage, Aktivierung, Folgeauftrag, Pause, Ruhemodus, Abschalten). Ein realer macOS-Mikrofon-/Speech-Test ist hier unter Linux nicht möglich.
+
+
+## Selbstständige gesprochene Hinweise
+
+Unter **Werkzeuge → Persönliche Hinweise** können bevorstehende Kalendertermine und neue ungelesene Mails Hinweise auslösen. Mail/Kalender müssen zuvor unter Verbindungen freigegeben sein. Der Hinweis-Modus ist standardmäßig aus und benötigt die einmalige Einrichtungscode-Freigabe.
+
+Für Hinweise beim Arbeiten in anderen Apps **Über Jarvis.app …** auswählen und die aktuelle Jarvis.app geöffnet lassen. Ohne diese Auswahl spricht die normale Mac-Browseransicht, solange sie sichtbar ist. Es wird keine neue Stimme verwendet.
+
+Mit **Nach einem Hinweis … antworten können** und eingeschaltetem eigenem „Hey Jarvis“ wartet die native Erkennung nach einem tatsächlich abgespielten Hinweis bis zu 60 Sekunden auf eine Antwort, auch im Hintergrund. „Ja“ öffnet den tatsächlichen Posteingang beziehungsweise Kalender. „Warum ist das wichtig?“ erklärt den konkreten Auslöser (Wortregel oder Terminvorlauf). Bei einer Antwort öffnet sich die Hauptansicht; danach gilt die normale Gesprächssteuerung. Ohne Antwort geht die Erkennung wieder zum Aktivierungswort zurück. Ohne Mikrofonfreigabe bzw. ohne unterstützte native Offline-Erkennung beginnt keine neue Aufnahme.
+
+Weitere Details: [Persönliche Hinweise](PROAKTIVE-HINWEISE.md).

@@ -117,6 +117,8 @@ class Application:
         self.browser_workspace=BrowserWorkspace()
         self.assistant_tools=ToolRegistry(self);self.dual_assistants=DualAssistants(self)
         self.daily_briefings=DailyBriefings(self);self.model_setup=ModelSetup()
+        from .proactive import Proactive
+        self.proactive=Proactive(self)
 
 
     def settings(self):
@@ -365,7 +367,7 @@ class JarvisServer(ThreadingHTTPServer):
         self._app_registered=True
         with app.server_refs_lock:
             app.server_refs+=1
-            if app.server_refs==1:app.web_routines.start();app.daily_briefings.start()
+            if app.server_refs==1:app.web_routines.start();app.daily_briefings.start();app.proactive.start()
 
     def server_close(self):
         if getattr(self,'_app_registered',False):
@@ -373,7 +375,7 @@ class JarvisServer(ThreadingHTTPServer):
             with self.app.server_refs_lock:
                 self.app.server_refs-=1
                 if self.app.server_refs==0:
-                    self.app.connections.close();self.app.web_routines.stop();self.app.daily_briefings.stop();self.app.dual_assistants.stop();self.app.model_setup.stop()
+                    self.app.proactive.close();self.app.connections.close();self.app.web_routines.stop();self.app.daily_briefings.stop();self.app.dual_assistants.stop();self.app.model_setup.stop()
         super().server_close()
 
     def get_request(self):
@@ -619,6 +621,7 @@ class Handler(BaseHTTPRequestHandler):
                 from .local_documents import capabilities
                 return self._json(capabilities())
             if path=='/api/connections/status':return self._json({**app.connections.status(),'can_configure':platform.system()=='Darwin' and not self.server.device_auth and ipaddress.ip_address(self.client_address[0]).is_loopback})
+            if path=='/api/proactive':return self._json({**app.proactive.status(),'can_configure':not self.server.device_auth and ipaddress.ip_address(self.client_address[0]).is_loopback})
             if path=='/api/daily-briefing':return self._json(app.daily_briefings.status(self._assistant_owner()))
             if path=='/api/qwen-runtime/status':
                 from .qwen_runtime import status
@@ -680,7 +683,7 @@ class Handler(BaseHTTPRequestHandler):
                 from .object_models import capabilities
                 return self._json(capabilities())
             static = {'/browser-workspace.js':'browser-workspace.js','/browser-workspace.css':'browser-workspace.css','/assistant-core.js':'assistant-core.js','/assistant-core.css':'assistant-core.css','/dual-assistants.js':'dual-assistants.js','/dual-assistants.css':'dual-assistants.css','/local-tools.js':'local-tools.js','/local-tools.css':'local-tools.css','/wake-words.js':'wake-words.js','/wake-words.css':'wake-words.css','/assistant-setup.js':'assistant-setup.js','/assistant-setup.css':'assistant-setup.css','/qwen-mode.js':'qwen-mode.js','/qwen-mode.css':'qwen-mode.css','/public-cameras.js':'public-cameras.js','/public-cameras.css':'public-cameras.css','/public-cameras.json':'public-cameras.json','/web-routines.js':'web-routines.js','/web-routines.css':'web-routines.css','/mac-desktop.js':'mac-desktop.js','/mac-desktop.css':'mac-desktop.css','/capabilities.js':'capabilities.js','/capabilities.css':'capabilities.css','/company-view.js':'company-view.js','/spotify-connect.js':'spotify-connect.js','/spotify-connect.css':'spotify-connect.css','/spotify-callback.js':'spotify-callback.js','/workbench-view.js':'workbench-view.js','/workbench-view.css':'workbench-view.css','/web-call':'web-call.html','/web-call.js':'web-call.js','/web-call.css':'web-call.css','/tv':'tv.html','/tv.js':'tv.js','/tv.css':'tv.css','/': 'device.html' if self.server.device_auth or re.search(r'iPhone|iPad|iPod|Android|Macintosh.*Mobile',self.headers.get('User-Agent',''),re.I) else 'index.html', '/index.html': 'index.html', '/mobile':'mobile.html','/mobile-app.js':'mobile-app.js','/boot.js':'boot.js','/task-board.js':'task-board.js','/discover.js':'discover.js','/quest':'aeris.html','/quest-assistant.js':'quest-assistant.js','/quest-hands.js':'quest-hands.js','/aeris':'iris.html','/iris':'iris.html','/aeris.js':'aeris.js','/aeris-assistant.js':'aeris-assistant.js','/aeris-xr.js':'aeris-xr.js','/aeris-pose.js':'aeris-pose.js','/aeris-holo.js':'aeris-holo.js','/vr-guide':'vr-guide.html','/video-editor':'video-editor.html','/video-editor.js':'video-editor.js','/video-renderer.js':'video-renderer.js','/companion':'assistant-companion.html','/jarvis-orb.js':'jarvis-orb.js','/call':'call.html','/call-bridge.js':'call-bridge.js','/aeris-model.js':'aeris-model.js','/aeris-projects.js':'aeris-projects.js','/aeris-tracking.js':'aeris-tracking.js','/video-call.js':'video-call.js','/video-call.css':'video-call.css','/aeris-gestures.js':'aeris-gestures.js','/aeris-shell.css':'aeris-shell.css','/aeris-shell.js':'aeris-shell.js','/aeris-icon.svg':'aeris-icon.svg','/aeris-sw.js':'aeris-sw.js',
-                      '/device-polish.css':'device-polish.css','/quick-help.js':'quick-help.js','/contacts-panel':'contacts-panel.html','/contacts-panel.js':'contacts-panel.js','/tablet':'device.html','/brands':'device.html','/device-app.js':'device-app.js','/contact-request.js':'contact-request.js','/device-desk.js':'device-desk.js','/device-business.js':'device-business.js','/hud-core.js':'hud-core.js','/device-ai.js':'device-ai.js','/device-store.js':'device-store.js','/device-style.css':'device-style.css','/manifest.webmanifest':'manifest.webmanifest','/app-icon.png':'app-icon.png','/style.css': 'style.css', '/app.js': 'app.js', '/pair.js':'pair.js', '/qr.js':'qr.js', '/extras.js':'extras.js', '/extras.css':'extras.css', '/world.geojson':'world.geojson', '/globe.js':'globe.js', '/office.js':'office.js','/office-3d.js':'office-3d.js', '/lowpoly-stage.js':'lowpoly-stage.js', '/artifacts.js':'artifacts.js', '/jarvis-voice.js':'jarvis-voice.js', '/voice-worker.js':'voice-worker.js', '/conversation.js':'conversation.js', '/mini-hub.js':'mini-hub.js', '/world-news.js':'world-news.js', '/workspace-shell.js':'workspace-shell.js','/workspace-shell.css':'workspace-shell.css','/mac-wake.js':'mac-wake.js','/setup-gate.js':'setup-gate.js','/phone-repair.css':'phone-repair.css','/connections.js':'connections.js','/connections.css':'connections.css','/connections':'connections.html','/desktop-control.js':'desktop-control.js', '/desktop-control.css':'desktop-control.css', '/assistant-companion':'assistant-companion.html', '/assistant-companion.js':'assistant-companion.js', '/assistant-companion-web.js':'assistant-companion-web.js', '/assistant-companion.css':'assistant-companion.css'}
+                      '/device-polish.css':'device-polish.css','/quick-help.js':'quick-help.js','/contacts-panel':'contacts-panel.html','/contacts-panel.js':'contacts-panel.js','/tablet':'device.html','/brands':'device.html','/device-app.js':'device-app.js','/contact-request.js':'contact-request.js','/device-desk.js':'device-desk.js','/device-business.js':'device-business.js','/hud-core.js':'hud-core.js','/device-ai.js':'device-ai.js','/device-store.js':'device-store.js','/device-style.css':'device-style.css','/manifest.webmanifest':'manifest.webmanifest','/app-icon.png':'app-icon.png','/style.css': 'style.css', '/app.js': 'app.js', '/pair.js':'pair.js', '/qr.js':'qr.js', '/extras.js':'extras.js', '/extras.css':'extras.css', '/world.geojson':'world.geojson', '/globe.js':'globe.js', '/office.js':'office.js','/office-3d.js':'office-3d.js', '/lowpoly-stage.js':'lowpoly-stage.js', '/artifacts.js':'artifacts.js', '/jarvis-voice.js':'jarvis-voice.js', '/voice-worker.js':'voice-worker.js', '/conversation.js':'conversation.js', '/mini-hub.js':'mini-hub.js', '/world-news.js':'world-news.js', '/workspace-shell.js':'workspace-shell.js','/workspace-shell.css':'workspace-shell.css','/mac-wake.js':'mac-wake.js','/setup-gate.js':'setup-gate.js','/proactive.js':'proactive.js','/proactive.css':'proactive.css','/phone-repair.css':'phone-repair.css','/connections.js':'connections.js','/connections.css':'connections.css','/connections':'connections.html','/desktop-control.js':'desktop-control.js', '/desktop-control.css':'desktop-control.css', '/assistant-companion':'assistant-companion.html', '/assistant-companion.js':'assistant-companion.js', '/assistant-companion-web.js':'assistant-companion-web.js', '/assistant-companion.css':'assistant-companion.css'}
             for name in ['three.module.min.js','GLTFLoader.js','OrbitControls.js','BufferGeometryUtils.js','RoomEnvironment.js','LICENSE','NOTICE.txt']:
                 static['/vendor/three/'+name]='vendor/three/'+name
             static.update({'/focus-mode.js':'focus-mode.js','/focus-mode.css':'focus-mode.css','/discord-helper.js':'discord-helper.js','/core-entry.js':'core-entry.js','/core-entry.css':'core-entry.css','/media-player.js':'media-player.js','/media-player.css':'media-player.css','/jarvis-hud.js':'jarvis-hud.js','/jarvis-hud.css':'jarvis-hud.css','/call-intro.js':'call-intro.js','/conversation-room.js':'conversation-room.js','/conversation-room.css':'conversation-room.css','/app-menu.js':'app-menu.js','/app-menu.css':'app-menu.css','/phone-calls.js':'phone-calls.js','/phone-calls.css':'phone-calls.css'})
@@ -776,6 +779,17 @@ class Handler(BaseHTTPRequestHandler):
                 if self.server.device_auth or not ipaddress.ip_address(self.client_address[0]).is_loopback:return self._json({'error':'Bildschirmanalyse bitte direkt am Mac bestätigen.'},403)
                 from .local_documents import analyze_screen
                 return self._json(analyze_screen(app,body))
+            if path.startswith('/api/proactive') and method in {'POST','PUT'}:
+                if self.server.device_auth or not ipaddress.ip_address(self.client_address[0]).is_loopback:return self._json({'error':'Automatische Hinweise direkt am Mac einrichten und abspielen.'},403)
+                if path=='/api/proactive' and method=='PUT':return self._json(app.proactive.configure(body))
+                if path=='/api/proactive/stop' and method=='POST':
+                    if body:raise ValueError('Keine Zusatzfelder beim Pausieren.')
+                    return self._json(app.proactive.disable())
+                if path=='/api/proactive/check' and method=='POST':
+                    if body:raise ValueError('Keine Zusatzfelder beim Prüfen.')
+                    return self._json(app.proactive.tick(force=True))
+                if path=='/api/proactive/next' and method=='POST':return self._json(app.proactive.take(body))
+                if path=='/api/proactive/ack' and method=='POST':return self._json(app.proactive.acknowledge(body))
             if path=='/api/daily-briefing' and method=='PUT':return self._json(app.daily_briefings.configure(body,self._assistant_owner()))
             if path=='/api/daily-briefing/run' and method=='POST':
                 if body:raise ValueError('Keine Zusatzfelder für das Briefing.')

@@ -14,3 +14,6 @@ const f=fixture();f.tick();assert.equal(f.taps,0);assert.equal(f.imports.length,
 const noLocal=fixture({supported:false});noLocal.enable();assert.equal(noLocal.taps,0);assert.equal(noLocal.states.at(-1).state,'error');assert.match(noLocal.states.at(-1).message,/Offline/);
 const denied=fixture({granted:false});denied.enable();assert.equal(denied.taps,0);assert.equal(denied.states.at(-1).state,'error');
 console.log('PASS: real native controller opt-in, OS permission refusal, forced on-device request, wake then command, silence submission, TTS pause, quiet mode and disable. macOS framework/audio boundaries are fixtures.');
+
+const follow=fixture();follow.enable();follow.state.visible=false;assert(follow.controller.beginConversation());follow.advance(700);follow.feed('Zeig meine Mails',true);assert.deepEqual(follow.commands,['Zeig meine Mails']);const expired=fixture();expired.enable();assert(expired.controller.beginConversation());expired.advance(61000);assert.equal(expired.controller.interacting(),false);
+console.log('PASS: native follow-up accepts an explicitly enabled background response and returns to wake-only after 60 seconds without a response.');

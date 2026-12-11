@@ -33,5 +33,5 @@ class SetupGate:
 
 def protects(method, path):
     if method=='GET' or path.endswith(('/stop','/cancel')):return False
-    return (path=='/api/settings' or path.startswith(('/api/credentials','/api/providers/','/api/mac-app/','/api/device-ai/prepare','/api/qwen-runtime/install','/api/qwen-voice/install','/api/natural-voice/install','/api/qwen-runtime/select','/api/mobile/start','/api/mobile/profile'))
+    return (path in {'/api/settings','/api/proactive'} or path.startswith(('/api/credentials','/api/providers/','/api/mac-app/','/api/device-ai/prepare','/api/qwen-runtime/install','/api/qwen-voice/install','/api/natural-voice/install','/api/qwen-runtime/select','/api/mobile/start','/api/mobile/profile'))
             or path in {'/api/connections/connect','/api/connections/disconnect','/api/connections/setup'})

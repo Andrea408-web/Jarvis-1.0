@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[2]
 FAKE_ASR=r'''window.__recognizers=[];window.SpeechRecognition=class{constructor(){window.__recognizers.push(this);this.running=false;}start(){this.running=true;setTimeout(()=>this.onstart?.(),0);}abort(){this.running=false;this.onend?.();}stop(){this.abort();}feed(text){const row=[{transcript:text}];row.isFinal=true;this.onresult?.({results:[row]});this.running=false;this.onend?.();}};'''
 with tempfile.TemporaryDirectory() as folder:
- app=Application(folder);app.store.update_settings({'voice_enabled':True,'ai_provider':'llamacpp'});calls=[];spoken=[];models=[];mail={**MAIL,'subject':'Termin am Freitag'}
+ app=Application(folder);app.setup_gate.unlock('hehe');app.store.update_settings({'voice_enabled':True,'ai_provider':'llamacpp'});calls=[];spoken=[];models=[];mail={**MAIL,'subject':'Termin am Freitag'}
  def native(p):
   calls.append(p)
   if p['op']=='connect':return {'ok':True,'entries':[{'name':'iCloud'}]}

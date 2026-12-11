@@ -16,6 +16,13 @@ class MacAppTests(unittest.TestCase):
   with patch.object(mac_app.platform,'system',return_value='Darwin'),patch.object(mac_app,'status',return_value={'installed':False}):
    with self.assertRaises(ValueError):mac_app.request_wake()
 
+ def test_native_voice_opt_in_creates_app_but_off_never_launches(self):
+  with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Darwin'),patch.object(mac_app,'status',side_effect=[{'installed':False},{'installed':True,'update_required':False,'path':'/Applications/Jarvis.app'}]),patch.object(mac_app,'install') as build,patch.object(mac_app.subprocess,'run') as launch:
+   result=mac_app.set_native_voice(True,folder);self.assertEqual(result['state'],'requested');build.assert_called_once_with(data_dir=folder);launch.assert_called_once_with(['/usr/bin/open','/Applications/Jarvis.app'],check=True,timeout=5);self.assertTrue(json.loads(mac_app.paths(folder)['voice_prefs'].read_text())['enabled'])
+  with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Darwin'),patch.object(mac_app,'status',return_value={'installed':False}),patch.object(mac_app,'install') as build,patch.object(mac_app.subprocess,'run') as launch:
+   mac_app.set_native_voice(False,folder);build.assert_not_called();launch.assert_not_called();self.assertFalse(json.loads(mac_app.paths(folder)['voice_prefs'].read_text())['enabled'])
+   with self.assertRaises(ValueError):mac_app.set_native_voice('yes',folder)
+
  def test_non_mac_status_is_read_only_and_install_refuses(self):
   with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Linux'),patch.object(mac_app,'running_server') as probe:
    data=Path(folder)/'not-created';status=mac_app.status(data);self.assertFalse(status['supported']);self.assertFalse(data.exists());probe.assert_not_called()
@@ -23,11 +30,11 @@ class MacAppTests(unittest.TestCase):
 
  def test_stale_compiled_app_is_detected_after_source_update(self):
   with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Linux'),patch.object(Path,'home',return_value=Path(folder)):
-   root=Path(folder)/'repo';(root/'backend').mkdir(parents=True);host=root/'backend/mac_app_host.js';host.write_text('host version 1')
+   root=Path(folder)/'repo';(root/'backend').mkdir(parents=True);host=root/'backend/mac_app_host.js';host.write_text('host version 1');(root/'backend/mac_voice.js').write_bytes(b'voice')
    app=Path(folder)/'Applications/Jarvis.app/Contents/Resources';app.mkdir(parents=True);marker=app/'jarvis-installation.json'
    marker.write_text(json.dumps({'marker':mac_app.MARKER,'root':str(root)}))
    self.assertTrue(mac_app.status(root=root)['installed']);self.assertTrue(mac_app.status(root=root)['update_required'])
-   marker.write_text(json.dumps({'marker':mac_app.MARKER,'root':str(root),'host_sha256':hashlib.sha256(host.read_bytes()).hexdigest()}))
+   marker.write_text(json.dumps({'marker':mac_app.MARKER,'root':str(root),'host_sha256':hashlib.sha256(host.read_bytes()+b'voice').hexdigest()}))
    self.assertFalse(mac_app.status(root=root)['update_required'])
    host.write_text('host version 2');self.assertTrue(mac_app.status(root=root)['update_required'])
 
@@ -65,7 +72,7 @@ class MacAppTests(unittest.TestCase):
   real_is_file=Path.is_file
   def is_file(path):return True if str(path) in {'/usr/bin/osacompile','/usr/bin/codesign'} else real_is_file(path)
   with tempfile.TemporaryDirectory() as folder,patch.object(mac_app.platform,'system',return_value='Darwin'),patch.object(Path,'is_file',autospec=True,side_effect=is_file):
-   folder=Path(folder);root=folder/'repo';(root/'backend').mkdir(parents=True);(root/'backend/mac_app_host.js').write_bytes((mac_app.ROOT/'backend/mac_app_host.js').read_bytes())
+   folder=Path(folder);root=folder/'repo';(root/'backend').mkdir(parents=True);(root/'backend/mac_app_host.js').write_bytes((mac_app.ROOT/'backend/mac_app_host.js').read_bytes());(root/'backend/mac_voice.js').write_bytes((mac_app.ROOT/'backend/mac_voice.js').read_bytes())
    target=folder/'Applications/Jarvis.app';(target/'Contents').mkdir(parents=True);private=target/'keep.txt';private.write_text('other app')
    with patch.object(mac_app.subprocess,'run') as compile:
     with self.assertRaisesRegex(ValueError,'andere App'):mac_app.install(target,root=root,data_dir=folder/'data')
@@ -76,13 +83,13 @@ class MacAppTests(unittest.TestCase):
      self.assertEqual(args[1:4],['--force','--sign','-']);return Mock(returncode=0)
     self.assertEqual(args[:4],['/usr/bin/osacompile','-s','-l','JavaScript']);self.assertFalse(kwargs.get('shell',False));built=Path(args[5]);(built/'Contents/MacOS').mkdir(parents=True);(built/'Contents/MacOS/applet').write_text('test fixture')
     with (built/'Contents/Info.plist').open('wb') as f:plistlib.dump({},f)
-    code=Path(args[6]).read_text();self.assertNotIn('__JARVIS_CONFIG__',code);self.assertIn(str(root),code)
+    code=Path(args[6]).read_text();self.assertNotIn('__JARVIS_CONFIG__',code);self.assertNotIn('/*__JARVIS_NATIVE_VOICE__*/',code);self.assertIn('requiresOnDeviceRecognition=true',code);self.assertIn(str(root),code)
     return Mock(returncode=0)
    with patch.object(mac_app.subprocess,'run',side_effect=compiler):
     result=mac_app.install(target,root=root,data_dir=folder/'data');self.assertEqual(result['path'],str(target));mac_app.install(target,root=root,data_dir=folder/'data')
    with (target/'Contents/Info.plist').open('rb') as f:metadata=plistlib.load(f)
    self.assertEqual(metadata['CFBundleIdentifier'],'local.jarvis.personal');self.assertIn('NSMicrophoneUsageDescription',metadata);self.assertEqual(len(list(target.parent.glob('Jarvis.app.previous-*'))),1)
    self.assertEqual(metadata['NSAppTransportSecurity'],{'NSAllowsLocalNetworking':True,'NSExceptionDomains':{'localhost':{'NSExceptionAllowsInsecureHTTPLoads':True,'NSIncludesSubdomains':False}}})
-   marker=json.loads((target/'Contents/Resources/jarvis-installation.json').read_text());self.assertEqual(marker,{'marker':mac_app.MARKER,'root':str(root),'host_sha256':hashlib.sha256((root/'backend/mac_app_host.js').read_bytes()).hexdigest()})
+   marker=json.loads((target/'Contents/Resources/jarvis-installation.json').read_text());self.assertEqual(marker,{'marker':mac_app.MARKER,'root':str(root),'host_sha256':hashlib.sha256((root/'backend/mac_app_host.js').read_bytes()+(root/'backend/mac_voice.js').read_bytes()).hexdigest()})
 
 if __name__=='__main__':unittest.main()

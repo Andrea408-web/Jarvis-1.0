@@ -5,7 +5,7 @@ from backend.server import Application,JarvisServer
 
 class ConnectionsHTTP(unittest.TestCase):
  def setUp(self):
-  self.tmp=tempfile.TemporaryDirectory();self.app=Application(self.tmp.name);self.app.connections.transport=Mock(return_value={'ok':True,'entries':[{'name':'iCloud'}]});self.server=JarvisServer(('127.0.0.1',0),self.app);self.worker=threading.Thread(target=self.server.serve_forever,daemon=True);self.worker.start();self.base='http://127.0.0.1:'+str(self.server.server_port)
+  self.tmp=tempfile.TemporaryDirectory();self.app=Application(self.tmp.name);self.app.setup_gate.unlock('hehe');self.app.connections.transport=Mock(return_value={'ok':True,'entries':[{'name':'iCloud'}]});self.server=JarvisServer(('127.0.0.1',0),self.app);self.worker=threading.Thread(target=self.server.serve_forever,daemon=True);self.worker.start();self.base='http://127.0.0.1:'+str(self.server.server_port)
  def tearDown(self):
   self.server.shutdown();self.server.server_close();self.worker.join(2);self.app.dual_assistants.stop();self.app.office.stop();self.app.workshop.stop();self.app.studio_bridge.stop();self.tmp.cleanup()
  def call(self,path,body=None,method=None,token=True):

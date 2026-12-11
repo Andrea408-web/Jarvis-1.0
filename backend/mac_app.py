@@ -32,7 +32,7 @@ def paths(data_dir=None,create=True):
     base=Path(data_dir) if data_dir else default_data_dir()
     folder=base/'mac-app'
     if create:folder.mkdir(parents=True,exist_ok=True,mode=0o700)
-    return {'ready':folder/'server-ready.json','state':folder/'window-state.json','visible':folder/'window-visible.txt','log':folder/'app.log'}
+    return {'ready':folder/'server-ready.json','state':folder/'window-state.json','visible':folder/'window-visible.txt','log':folder/'app.log','voice_prefs':folder/'native-voice-prefs.json','voice_status':folder/'native-voice-status.json'}
 
 
 def _write(path,value):
@@ -43,7 +43,7 @@ def _write(path,value):
 
 def status(data_dir=None,root=ROOT):
     app=Path.home()/'Applications/Jarvis.app';installed=False;installed_revision=None
-    try:source_revision=hashlib.sha256((Path(root)/'backend/mac_app_host.js').read_bytes()).hexdigest()
+    try:source_revision=hashlib.sha256(((Path(root)/'backend/mac_app_host.js').read_bytes()+(Path(root)/'backend/mac_voice.js').read_bytes())).hexdigest()
     except OSError:source_revision=None
     try:
         marker=json.loads((app/'Contents/Resources/jarvis-installation.json').read_text())
@@ -57,6 +57,10 @@ def status(data_dir=None,root=ROOT):
         info['running']=running_server()
         try:info['window_visible']=files['visible'].is_file() and time.time()-files['visible'].stat().st_mtime<5
         except OSError:pass
+    try:info['native_voice']=json.loads(files['voice_status'].read_text())
+    except (OSError,ValueError):info['native_voice']={'enabled':False,'state':'off','message':'Native Spracherkennung ist aus.'}
+    try:info['native_voice']['requested']=json.loads(files['voice_prefs'].read_text()).get('enabled') is True
+    except (OSError,ValueError):info['native_voice']['requested']=False
     return info
 
 
@@ -74,6 +78,16 @@ def request_wake(data_dir=None):
     _write(paths(data_dir)['state'],{'mode':'main','wake':True,'sequence':time.time_ns()})
     subprocess.run(['/usr/bin/open',info['path']],check=True,timeout=5)
     return {'ok':True,'message':'Aufwecken angefordert. Die App bestätigt die sichtbare Oberfläche; keine Aufnahme wurde im Hintergrund gestartet.'}
+
+
+def set_native_voice(enabled,data_dir=None):
+    if platform.system()!='Darwin':raise ValueError('Hey Jarvis außerhalb des Browsers benötigt die Mac-App. Auf iPhone/iPad kann iOS keine dauerhafte Hintergrundaufnahme für diese Web-App erlauben.')
+    if not isinstance(enabled,bool):raise ValueError('Aktivierungswort ausdrücklich ein- oder ausschalten.')
+    info=status(data_dir)
+    if enabled and (not info['installed'] or info['update_required']):install(data_dir=data_dir);info=status(data_dir)
+    _write(paths(data_dir)['voice_prefs'],{'enabled':enabled})
+    if enabled:subprocess.run(['/usr/bin/open',info['path']],check=True,timeout=5)
+    return {'enabled':enabled,'state':'requested','message':'Mikrofonstart angefordert. Erlaube die macOS-Abfragen in Jarvis.app; der Status zeigt anschließend den echten Erkennungszustand.' if enabled else 'Native Mikrofonaufnahme wird gestoppt.'}
 
 
 def _json(path,token=''):
@@ -124,8 +138,9 @@ def install(destination=None,root=ROOT,data_dir=None):
     config={'marker':MARKER,'root':str(root),'python':str(Path(sys.executable).resolve()),'url':'http://localhost:8765/index.html?native_app=1',**{name:str(path) for name,path in files.items()}}
     if data_dir is not None:config['data_dir']=str(Path(data_dir).resolve())
     host_source=(root/'backend/mac_app_host.js').read_bytes()
-    host_revision=hashlib.sha256(host_source).hexdigest()
-    source=host_source.decode('utf-8').replace('__JARVIS_CONFIG__',json.dumps(config,ensure_ascii=True))
+    voice_source=(root/'backend/mac_voice.js').read_bytes()
+    host_revision=hashlib.sha256(host_source+voice_source).hexdigest()
+    source=host_source.decode('utf-8').replace('__JARVIS_CONFIG__',json.dumps(config,ensure_ascii=True)).replace('/*__JARVIS_NATIVE_VOICE__*/',voice_source.decode('utf-8'))
     with tempfile.TemporaryDirectory(prefix='.jarvis-app-',dir=destination.parent) as temp:
         temp=Path(temp);script=temp/'host.js';script.write_text(source,encoding='utf-8');built=temp/'Jarvis.app'
         result=subprocess.run([str(compiler),'-s','-l','JavaScript','-o',str(built),str(script)],capture_output=True,timeout=45)
@@ -134,7 +149,7 @@ def install(destination=None,root=ROOT,data_dir=None):
         try:
             with info.open('rb') as f:metadata=plistlib.load(f)
         except (OSError,ValueError,plistlib.InvalidFileException):raise ValueError('Das erstellte App-Paket ist unvollständig.') from None
-        metadata.update(CFBundleName='Jarvis',CFBundleDisplayName='Jarvis',CFBundleIdentifier='local.jarvis.personal',NSMicrophoneUsageDescription='Jarvis verwendet das Mikrofon nur nach deiner Freigabe.',NSCameraUsageDescription='Jarvis sieht Kameraaufnahmen nur nach deiner Freigabe.',NSSpeechRecognitionUsageDescription='Spracheingabe ist freiwillig und hängt von macOS/WebKit ab.',NSAppleEventsUsageDescription='Explizit bestätigte Jarvis-Aufträge können andere lokale Apps bedienen.',NSHighResolutionCapable=True)
+        metadata.update(CFBundleName='Jarvis',CFBundleDisplayName='Jarvis',CFBundleIdentifier='local.jarvis.personal',NSMicrophoneUsageDescription='Jarvis verwendet das Mikrofon nur nach deiner Freigabe.',NSCameraUsageDescription='Jarvis sieht Kameraaufnahmen nur nach deiner Freigabe.',NSSpeechRecognitionUsageDescription='Jarvis erkennt nach deinem Einschalten Hey Jarvis und gesprochene Aufträge ausschließlich mit verfügbarer Offline-Erkennung.',NSAppleEventsUsageDescription='Explizit bestätigte Jarvis-Aufträge können andere lokale Apps bedienen.',NSHighResolutionCapable=True)
         metadata['NSAppTransportSecurity']={'NSAllowsLocalNetworking':True,'NSExceptionDomains':{'localhost':{'NSExceptionAllowsInsecureHTTPLoads':True,'NSIncludesSubdomains':False}}}
         with info.open('wb') as f:plistlib.dump(metadata,f)
         resource=built/'Contents/Resources/jarvis-installation.json';resource.parent.mkdir(parents=True,exist_ok=True);resource.write_text(json.dumps({'marker':MARKER,'root':str(root),'host_sha256':host_revision}));resource.chmod(0o600)

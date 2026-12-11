@@ -21,3 +21,16 @@ Danach können gespeicherte Werkzeuge und lokale Textantworten ohne Mac funktion
 ## 3D und Modellgrenzen
 
 Qwen benutzt dieselbe kleine vorhandene KI. Komplexe Konstruktionen bleiben Vorentwürfe mit Anleitung, keine geprüften mechanischen Produkte. Ein gezeichnetes Auto ist kein Nachweis, dass Motor, Akku, Lenkung oder Tragfähigkeit physisch funktionieren. Die Identität/Animation ersetzt weder ein größeres Modell noch CAD- oder Physiksimulation.
+
+
+## Update 11. Dezember: Einrichtung, Handy und eigenes Aktivierungswort
+
+**Einrichtung** fragt einmal nach dem vereinbarten Code (genau klein schreiben). Freigeschaltet werden Konfiguration, App-/Stimmen-/Modelleinrichtung und neue Apple-Verbindungen. Die Prüfung erfolgt im Server, mit begrenzten Fehlversuchen; gespeichert wird nur die erfolgreiche Freischaltung, kein eingegebener Code. Dies ist ein gemeinsamer Einrichtungscode, kein persönliches Internet-Passwort. Bestehende Geräte-Kopplung, Sitzungstoken und Bestätigungen bleiben notwendig. Laufende Aufträge lassen sich auch vor der Freischaltung stoppen.
+
+Die Handy-Ansicht erkennt nun auch Android am Hauptlink. KI-Antworten dürfen länger als zehn Sekunden rechnen; Stoppen bricht die Anfrage weiter ab. Folgefragen erhalten die vorherigen Gesprächsbeiträge ohne doppelte aktuelle Nachricht. Der mobile Antwortweg verwendet die gleiche Gesprächsanweisung und filtert alte Fehlantworten aus dem Kontext. Die Kapazität des vorhandenen kleinen Modells wird dadurch nicht vergrößert. Es wird kein größeres Modell geladen.
+
+Eingabefelder bleiben bei schmalen Ansichten bedienbar, ausgeblendete Ansichten sind zuverlässig ausgeblendet, längere Antworten brechen um und Dialoge sind innerhalb des Bildschirms scrollbar. Mail kann die vorhandene Mikrofon-Sitzung auch auf der Geräteansicht verwenden.
+
+Anrufe benötigen nur die **Zielnummer** im Jarvis-Dialog, kein zusätzliches Feld für die eigene Nummer und kein neues Jarvis-Telefonkonto. Nach Prüfen und Bestätigen öffnet sich die vorhandene Telefon-App. Eine eingerichtete SIM, Telefonanbieter oder ein Telefonkonto bleiben erforderlich und können eine Rufnummer übermitteln. Jarvis stellt keinen anonymen Anschluss bereit. WhatsApp erfordert weiterhin ein eingerichtetes WhatsApp-Konto; ein Kontaktlink startet keinen automatischen Anruf. Normale Telefon-Apps geben dieser Web-App keinen Gesprächston zur KI-Verarbeitung frei. Der Dialog behauptet deshalb keine laufende KI-Telefonverbindung.
+
+Eigenes „Hey Jarvis“: siehe **[Mac-App](MAC-APP.md)**. Vorhandene Thorsten-, Qwen- und Dual-Stimmen bleiben erhalten.

@@ -7,7 +7,7 @@ from tests.test_connections import MAIL
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[2]
 with tempfile.TemporaryDirectory() as folder:
- app=Application(folder);app.store.update_settings({'voice_enabled':False,'ai_provider':'llamacpp'});calls=[]
+ app=Application(folder);app.setup_gate.unlock('hehe');app.store.update_settings({'voice_enabled':False,'ai_provider':'llamacpp'});calls=[]
  def native(p):
   calls.append(p)
   if p['op']=='connect':return {'ok':True,'entries':[{'name':'iCloud'}]}

@@ -1,0 +1,16 @@
+/* Execute the real native recognizer controller, mocking only macOS frameworks. */
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+function fixture({supported=true,granted=true}={}){
+ let now=1000,prefs={enabled:false},callback,request,states=[],wake=[],commands=[],taps=0,stops=0,imports=[];
+ const input={outputFormatForBus:()=>({channelCount:1}),installTapOnBusBufferSizeFormatBlock(){taps++;},removeTapOnBus(){}};
+ const engine={inputNode:input,startAndReturnError:()=>true,get stop(){stops++;return null;}};
+ const recognizer={isAvailable:true,supportsOnDeviceRecognition:supported,recognitionTaskWithRequestResultHandler(r,cb){request=r;callback=cb;return {cancel:null};}};
+ const $={NSOperationQueue:{mainQueue:{}},NSUTF8StringEncoding:4,NSString:{stringWithString:v=>({writeToFileAtomicallyEncodingError:()=>states.push(JSON.parse(v))})},AVMediaTypeAudio:'audio',AVCaptureDevice:{requestAccessForMediaTypeCompletionHandler:(t,cb)=>cb(granted)},SFSpeechRecognizer:{requestAuthorization:cb=>cb(3),alloc:{initWithLocale:()=>recognizer}},NSLocale:{alloc:{initWithLocaleIdentifier:()=>({})}},SFSpeechAudioBufferRecognitionRequest:{get new(){return {appendAudioPCMBuffer(){},endAudio:null};}},AVAudioEngine:{get new(){return engine;}}};
+ const context=vm.createContext({$,Ref:()=>({}),ObjC:{import:x=>imports.push(x),unwrap:x=>x},textFile:()=>JSON.stringify(prefs),Date:{now:()=>now},JSON,Number,Boolean,String,Error});vm.runInContext(fs.readFileSync('backend/mac_voice.js','utf8'),context);
+ const controller=context.JarvisNativeVoice({voice_status:'status',voice_prefs:'prefs'},x=>wake.push(x),x=>commands.push(x));const state={visible:true,busy:false,speaking:false,browserMic:false};
+ const tick=()=>controller.tick(state);return {controller,state,tick,states,wake,commands,imports,get taps(){return taps;},get request(){return request;},enable(){prefs.enabled=true;tick();now+=300;tick();},advance(n){now+=n;tick();},feed(text,final=false){callback({bestTranscription:{formattedString:text},isFinal:final},null);},disable(){prefs.enabled=false;tick();}};
+}
+const f=fixture();f.tick();assert.equal(f.taps,0);assert.equal(f.imports.length,0);f.enable();assert.equal(f.taps,1);assert.equal(f.request.requiresOnDeviceRecognition,true);f.feed('Hey Jarvis');assert.deepEqual(f.wake,['jarvis']);assert.equal(f.commands.length,0);f.advance(2000);f.feed('Zeig meine Mails');f.advance(1700);assert.deepEqual(f.commands,['Zeig meine Mails']);f.state.speaking=true;f.advance(2000);const n=f.taps;f.advance(2000);assert.equal(f.taps,n);f.state.speaking=false;f.advance(2000);f.feed('Ruhemodus',true);assert.equal(f.commands.length,1);f.disable();assert.equal(f.states.at(-1).state,'off');assert(!JSON.stringify(f.states).includes('Zeig meine Mails'));
+const noLocal=fixture({supported:false});noLocal.enable();assert.equal(noLocal.taps,0);assert.equal(noLocal.states.at(-1).state,'error');assert.match(noLocal.states.at(-1).message,/Offline/);
+const denied=fixture({granted:false});denied.enable();assert.equal(denied.taps,0);assert.equal(denied.states.at(-1).state,'error');
+console.log('PASS: real native controller opt-in, OS permission refusal, forced on-device request, wake then command, silence submission, TTS pause, quiet mode and disable. macOS framework/audio boundaries are fixtures.');
